@@ -8,7 +8,7 @@ const rateLimit = require('express-rate-limit');
 
 const { pool, SOCIAL_KEYS } = require('../db');
 const { EDITORIAS, bySlug } = require('../editorias');
-const { slugify, checkCsrf, requireLogin, requireAdmin, cleanUrl } = require('../helpers');
+const { slugify, checkCsrf, requireLogin, requireAdmin, cleanUrl, inlineFiles } = require('../helpers');
 
 const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
 const VIDEO_TYPES = { 'video/mp4': '.mp4', 'video/webm': '.webm', 'video/quicktime': '.mov' };
@@ -101,6 +101,8 @@ module.exports = function adminRouter(UPLOAD_DIR) {
       editoria: bySlug(body.editoria) ? body.editoria : '',
       format: String(body.format || '').trim().slice(0, 80),
       video_url: cleanUrl(body.video_url),
+      author_name: String(body.author_name || '').trim().slice(0, 120),
+      credits: String(body.credits || '').slice(0, 2000),
       featured: body.featured === 'on',
       published: body.published === 'on'
     };
@@ -169,8 +171,8 @@ module.exports = function adminRouter(UPLOAD_DIR) {
         const cover = newCover ? newCover.filename : (req.body.remove_cover === 'on' ? null : oldCover);
         await client.query(
           `UPDATE posts SET slug=$1, title=$2, summary=$3, body=$4, editoria=$5, format=$6, cover=$7, video_url=$8,
-             featured=$9, published=$10, updated_at=now() WHERE id=$11`,
-          [slug, data.title, data.summary, data.body, data.editoria, data.format, cover, data.video_url || null, data.featured, data.published, id]);
+             featured=$9, published=$10, author_name=$11, credits=$12, updated_at=now() WHERE id=$13`,
+          [slug, data.title, data.summary, data.body, data.editoria, data.format, cover, data.video_url || null, data.featured, data.published, data.author_name, data.credits, id]);
         if (cover !== oldCover) removeFile(oldCover); else oldCover = null;
 
         // Legendas, exclusões e ordem das fotos e vídeos já enviados.
@@ -188,9 +190,9 @@ module.exports = function adminRouter(UPLOAD_DIR) {
         }
       } else {
         const { rows } = await client.query(
-          `INSERT INTO posts (slug, title, summary, body, editoria, format, cover, video_url, featured, published, author_id)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-          [slug, data.title, data.summary, data.body, data.editoria, data.format, newCover ? newCover.filename : null, data.video_url || null, data.featured, data.published, req.session.user.id]);
+          `INSERT INTO posts (slug, title, summary, body, editoria, format, cover, video_url, featured, published, author_id, author_name, credits)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+          [slug, data.title, data.summary, data.body, data.editoria, data.format, newCover ? newCover.filename : null, data.video_url || null, data.featured, data.published, req.session.user.id, data.author_name, data.credits]);
         postId = rows[0].id;
       }
 
@@ -207,16 +209,36 @@ module.exports = function adminRouter(UPLOAD_DIR) {
     }
   }
 
+  // Foto enviada para o meio do texto: salva o arquivo e devolve o endereço para o editor.
+  const inlineUpload = multer({
+    storage: multer.diskStorage({
+      destination: UPLOAD_DIR,
+      filename: (req, file, cb) => cb(null, Date.now().toString(36) + '-' + crypto.randomBytes(6).toString('hex') + IMAGE_TYPES[file.mimetype])
+    }),
+    limits: { fileSize: MAX_IMAGE, files: 1 },
+    fileFilter: (req, file, cb) => cb(null, !!IMAGE_TYPES[file.mimetype])
+  }).single('image');
+
+  router.post('/imagem-no-texto', (req, res) => {
+    inlineUpload(req, res, err => {
+      if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'A foto passa de 10 MB.' : 'Não foi possível enviar a foto.' });
+      if (req.get('x-csrf-token') !== req.session.csrf) { if (req.file) removeFile(req.file.filename); return res.status(403).json({ error: 'Sessão expirada. Recarregue a página.' }); }
+      if (!req.file) return res.status(400).json({ error: 'Escolha uma foto JPG, PNG, WEBP ou GIF.' });
+      res.json({ url: '/uploads/' + req.file.filename });
+    });
+  });
+
   router.post('/materias', upload, checkCsrf, (req, res, next) => savePost(req, res, next, null).catch(next));
   router.post('/materias/:id', upload, checkCsrf, (req, res, next) => savePost(req, res, next, parseInt(req.params.id, 10)).catch(next));
 
   router.post('/materias/:id/excluir', checkCsrf, async (req, res, next) => {
     try {
-      const { rows } = await pool.query('DELETE FROM posts WHERE id = $1 RETURNING cover', [req.params.id]);
+      const { rows: media } = await pool.query('SELECT filename FROM media WHERE post_id = $1', [req.params.id]);
+      const { rows } = await pool.query('DELETE FROM posts WHERE id = $1 RETURNING cover, body', [req.params.id]);
       if (rows[0]) {
         removeFile(rows[0].cover);
-        const { rows: media } = await pool.query('SELECT filename FROM media WHERE post_id = $1', [req.params.id]);
         media.forEach(m => removeFile(m.filename));
+        inlineFiles(rows[0].body).forEach(removeFile);
       }
       flash(req, 'ok', 'Matéria excluída.');
       res.redirect('/admin');

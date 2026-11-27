@@ -3,18 +3,67 @@
 <main>
   <section class="hero wrap">
     <div class="hero-text">
-      <p class="eyebrow" data-reveal>Portal de jornalismo especializado</p>
+      <span class="pill-badge" data-reveal>Portal de jornalismo especializado</span>
       <h1 class="hero-title" data-split>Notícia com <em>profundidade</em> em seis áreas que movem a nossa região.</h1>
       <p class="hero-sub" data-reveal>Meio ambiente, rural, esporte, política, moda e cultura. Cada editoria é uma peça; juntas, formam o mosaico.</p>
       <div class="hero-cta" data-reveal>
-        <% if (lead) { %><a class="btn primary" href="/materia/<%= lead.slug %>">Ler a reportagem de capa</a><% } %>
-        <a class="btn ghost" href="#editorias">Ver as editorias</a>
+        <a class="btn primary" href="#materias">Ler as matérias</a>
+        <a class="btn outline" href="/sobre">Conheça o projeto</a>
       </div>
     </div>
     <div class="hero-art" data-flower>
       <%- include('partials/flor') %>
       <p class="flower-label" data-flower-label aria-live="polite">Passe o mouse nas pétalas</p>
     </div>
+  </section>
+
+  <% if (lead) { var le = EDITORIAS.find(function (x) { return x.slug === lead.editoria; }) || EDITORIAS[0]; %>
+  <section class="wrap feature-wrap">
+    <a class="feature tone-<%= le.tone %>" href="/materia/<%= lead.slug %>" data-reveal>
+      <% if (lead.cover) { %><img src="/uploads/<%= lead.cover %>" alt=""><% } else { %><span class="feature-pattern" aria-hidden="true"><%- icon(le.icon, 'feature-ico') %></span><% } %>
+      <span class="feature-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+      <div class="feature-body">
+        <span class="feature-label">Reportagem de capa</span>
+        <h2><%= lead.title %></h2>
+        <% if (lead.summary) { %><p><%= lead.summary %></p><% } %>
+        <div class="feature-meta">
+          <%- include('partials/byline', { name: lead.author, tone: le.tone }) %>
+          <span class="meta-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><%= fmtDate(lead.published_at) %></span>
+          <span class="tags">
+            <span class="tag"><%= le.name %></span>
+            <% if (lead.format) { %><span class="tag"><%= lead.format %></span><% } %>
+            <span class="tag"><%= lead.minutes %> min</span>
+          </span>
+        </div>
+      </div>
+    </a>
+  </section>
+  <% } %>
+
+  <section class="wrap section" id="materias">
+    <div class="list-head" data-reveal>
+      <div class="tabs" role="tablist" aria-label="Filtrar por editoria" data-tabs>
+        <button type="button" role="tab" aria-selected="true" data-tab="todas">Todas<span class="count"><%= latest.length %></span></button>
+        <% EDITORIAS.forEach(function (e) { var n = latest.filter(function (p) { return p.editoria === e.slug; }).length; %>
+          <button type="button" role="tab" aria-selected="false" data-tab="<%= e.slug %>"><%= e.name %><span class="count"><%= n %></span></button>
+        <% }) %>
+      </div>
+      <form class="search-pill" action="/busca" method="get" role="search">
+        <input type="search" name="q" placeholder="Buscar matérias…" aria-label="Buscar no portal">
+        <button type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      </form>
+    </div>
+    <% if (latest.length) { %>
+      <div class="grid" data-tab-grid><% latest.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+      <p class="tab-empty muted" data-tab-empty hidden>Ainda não há matérias recentes nesta editoria. <a href="#" data-tab-link>Ver todas as matérias dela</a>.</p>
+    <% } else if (!lead) { %>
+      <div class="empty" data-reveal>
+        <p>Ainda não há matérias publicadas.</p>
+        <a class="btn primary" href="/admin">Publicar a primeira matéria</a>
+      </div>
+    <% } else { %>
+      <p class="muted" data-reveal>As próximas matérias aparecem aqui assim que forem publicadas.</p>
+    <% } %>
   </section>
 
   <div class="marquee" aria-hidden="true">
@@ -29,60 +78,30 @@
     </div>
   </div>
 
-  <% if (lead) { var le = EDITORIAS.find(function (x) { return x.slug === lead.editoria; }) || EDITORIAS[0]; %>
-  <section class="wrap section">
-    <a class="lead" href="/materia/<%= lead.slug %>" data-reveal>
-      <div class="lead-media tone-<%= le.tone %>">
-        <% if (lead.cover) { %><img src="/uploads/<%= lead.cover %>" alt=""><% } else { %><%- icon(le.icon, 'card-ico big') %><% } %>
-      </div>
-      <div class="lead-body">
-        <span class="kicker"><%- icon(le.icon) %><%= le.name %> · Reportagem de capa</span>
-        <h2><%= lead.title %></h2>
-        <% if (lead.summary) { %><p><%= lead.summary %></p><% } %>
-        <span class="read-more">Ler matéria <span aria-hidden="true">→</span></span>
-      </div>
-    </a>
-  </section>
-  <% } %>
-
-  <section class="wrap section">
-    <div class="section-head" data-reveal>
-      <h2>Últimas <em>matérias</em></h2>
-    </div>
-    <% if (latest.length) { %>
-      <div class="grid"><% latest.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
-    <% } else if (!lead) { %>
-      <div class="empty" data-reveal>
-        <p>Ainda não há matérias publicadas.</p>
-        <a class="btn primary" href="/admin">Publicar a primeira matéria</a>
-      </div>
-    <% } else { %>
-      <p class="muted" data-reveal>As próximas matérias aparecem aqui assim que forem publicadas.</p>
-    <% } %>
-  </section>
-
   <section class="wrap section" id="editorias">
     <div class="section-head" data-reveal>
-      <h2>Seis <em>editorias</em></h2>
+      <span class="pill-badge">Editorias</span>
+      <h2>Seis áreas, um <em>mosaico</em></h2>
       <p>Escolha por onde começar.</p>
     </div>
     <div class="ed-grid">
       <% EDITORIAS.forEach(function (e) { %>
-        <a class="ed-tile tone-<%= e.tone %>" href="/editoria/<%= e.slug %>" data-reveal>
-          <span class="ed-ico"><%- icon(e.icon) %></span>
+        <a class="ed-tile" href="/editoria/<%= e.slug %>" data-reveal>
+          <span class="ed-ico tone-<%= e.tone %>"><%- icon(e.icon) %></span>
           <h3><%= e.name %></h3>
           <p><%= e.desc %></p>
-          <span class="ed-count"><%= count[e.slug] ? count[e.slug] + (count[e.slug] === 1 ? ' matéria' : ' matérias') : 'Em breve' %></span>
+          <span class="ed-count"><%= count[e.slug] ? count[e.slug] + (count[e.slug] === 1 ? ' matéria' : ' matérias') : 'Em breve' %><span aria-hidden="true">→</span></span>
         </a>
       <% }) %>
     </div>
   </section>
 
-  <section class="about-band">
-    <div class="wrap about-inner">
+  <section class="wrap section">
+    <div class="about-card">
       <div data-reveal>
+        <span class="pill-badge light">Nossa missão</span>
         <h2>Ir além da <em>notícia rápida</em></h2>
-        <p>Nossa missão é produzir pautas de jornalismo especializado em diferentes áreas de interesse público.</p>
+        <p>Produzir pautas de jornalismo especializado em diferentes áreas de interesse público.</p>
         <a class="btn light" href="/sobre">Sobre nós</a>
       </div>
       <%- include('partials/social', { variant: 'dark' }) %>

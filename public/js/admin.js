@@ -55,6 +55,58 @@
       });
       var linkBtn = document.querySelector('[data-md-link]');
       if (linkBtn) linkBtn.addEventListener('click', function () { wrap('[', '](https://)'); });
+
+      // Foto no meio do texto: entra no ponto onde está o cursor, num parágrafo só dela.
+      var caret = 0;
+      ['keyup', 'click', 'select', 'blur'].forEach(function (ev) { body.addEventListener(ev, function () { caret = body.selectionStart; }); });
+      function insertImage(url, caption) {
+        var v = body.value, at = Math.min(caret, v.length);
+        var before = v.slice(0, at), after = v.slice(at);
+        var md = '![' + (caption || 'Legenda da foto') + '](' + url + ' "Foto: nome do fotógrafo")';
+        var pre = before && !/\n\n$/.test(before) ? (/\n$/.test(before) ? '\n' : '\n\n') : '';
+        var post = after && !/^\n\n/.test(after) ? (/^\n/.test(after) ? '\n' : '\n\n') : '';
+        body.value = before + pre + md + post + after;
+        var start = before.length + pre.length + 2;
+        body.focus();
+        body.setSelectionRange(start, start + (caption || 'Legenda da foto').length);
+        caret = before.length + pre.length + md.length;
+        body.dispatchEvent(new Event('input'));
+      }
+      var photoBtn = document.querySelector('[data-inline-photo]');
+      var photoInput = document.querySelector('[data-inline-input]');
+      var status = document.querySelector('[data-inline-status]');
+      var formEl = document.querySelector('[data-post-form]');
+      function say(text, bad) { status.hidden = !text; status.textContent = text || ''; status.classList.toggle('bad', !!bad); }
+      if (photoBtn && photoInput) {
+        photoBtn.addEventListener('click', function () { caret = body.selectionStart; photoInput.click(); });
+        photoInput.addEventListener('change', function () {
+          var file = photoInput.files[0];
+          if (!file) return;
+          if (file.size > 10 * 1048576) { say('Essa foto passa de 10 MB. Escolha uma menor.', true); photoInput.value = ''; return; }
+          var fd = new FormData();
+          fd.append('image', file);
+          var xhr = new XMLHttpRequest();
+          xhr.open('POST', '/admin/imagem-no-texto');
+          xhr.setRequestHeader('x-csrf-token', formEl.getAttribute('data-csrf'));
+          photoBtn.disabled = true;
+          xhr.upload.addEventListener('progress', function (ev) { if (ev.lengthComputable) say('Enviando a foto… ' + Math.round(ev.loaded / ev.total * 100) + '%'); });
+          xhr.addEventListener('load', function () {
+            photoBtn.disabled = false; photoInput.value = '';
+            var res = {}; try { res = JSON.parse(xhr.responseText); } catch (e) {}
+            if (xhr.status === 200 && res.url) { insertImage(res.url, ''); say('Foto colocada no texto. Escreva a legenda e o crédito no lugar marcado.'); }
+            else say(res.error || 'Não foi possível enviar a foto.', true);
+          });
+          xhr.addEventListener('error', function () { photoBtn.disabled = false; say('Sem conexão. Tente de novo.', true); });
+          xhr.send(fd);
+        });
+      }
+      document.querySelectorAll('[data-insert-src]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          insertImage(b.getAttribute('data-insert-src'), b.getAttribute('data-insert-cap'));
+          say('Foto colocada no texto, no ponto onde estava o cursor.');
+          body.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
     }
 
     // Envio com barra de progresso (útil para vídeos grandes).

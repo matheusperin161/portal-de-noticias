@@ -4,13 +4,21 @@
 <main>
   <article class="article">
     <header class="wrap narrow article-head">
-      <a class="kicker" href="/editoria/<%= ed.slug %>" data-reveal><%- icon(ed.icon) %><%= ed.name %></a>
+      <a class="pill-badge tone-<%= ed.tone %>" href="/editoria/<%= ed.slug %>" data-reveal><%- icon(ed.icon) %><%= ed.name %></a>
       <% if (!post.published) { %><p class="draft-note">Rascunho: só quem está logado vê esta matéria.</p><% } %>
       <h1 data-split><%= post.title %></h1>
       <% if (post.summary) { %><p class="article-sub" data-reveal><%= post.summary %></p><% } %>
-      <p class="article-meta" data-reveal>
-        <% if (post.author) { %>Por <%= post.author %> · <% } %><%= fmtDate(post.published_at) %> · <%= minutes %> min de leitura<% if (post.format) { %> · <%= post.format %><% } %>
-      </p>
+      <div class="article-meta" data-reveal>
+        <span class="byline big">
+          <span class="avatar tone-<%= ed.tone %>" aria-hidden="true"><%= initials(post.author) %></span>
+          <span><span class="byline-label">Reportagem de</span><span class="byline-name"><%= post.author %></span></span>
+        </span>
+        <span class="meta-items">
+          <span class="meta-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><%= fmtDate(post.published_at) %></span>
+          <span class="meta-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><%= minutes %> min de leitura</span>
+          <% if (post.format) { %><span class="meta-chip"><%= post.format %></span><% } %>
+        </span>
+      </div>
     </header>
 
     <% if (post.cover) { %>
@@ -48,15 +56,27 @@
       </section>
     <% } %>
 
-    <div class="wrap narrow share" data-reveal>
-      <button type="button" class="btn ghost" data-copy-link>Copiar link da matéria</button>
-      <span class="copied" data-copied hidden>Link copiado</span>
-    </div>
+    <footer class="wrap narrow article-foot" data-reveal>
+      <div class="credits">
+        <h2>Créditos</h2>
+        <dl>
+          <div><dt>Reportagem</dt><dd><%= post.author %></dd></div>
+          <% credits.forEach(function (c) { %><div><dt><%= c.role || 'Colaboração' %></dt><dd><%= c.name %></dd></div><% }) %>
+        </dl>
+      </div>
+      <div class="share">
+        <button type="button" class="btn outline" data-copy-link>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
+          Copiar link
+        </button>
+        <span class="copied" data-copied hidden>Link copiado</span>
+      </div>
+    </footer>
   </article>
 
   <% if (related.length) { %>
     <section class="wrap section">
-      <div class="section-head" data-reveal><h2>Mais de <em><%= ed.name %></em></h2></div>
+      <div class="section-head" data-reveal><span class="pill-badge">Continue lendo</span><h2>Mais de <em><%= ed.name %></em></h2></div>
       <div class="grid"><% related.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
     </section>
   <% } %>

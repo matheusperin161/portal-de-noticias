@@ -10,7 +10,7 @@
 
   <% if (errors.length) { %><div class="flash warn" role="alert"><% errors.forEach(function (e) { %><p><%= e %></p><% }) %></div><% } %>
 
-  <form class="post-form" method="post" action="<%= post.id ? '/admin/materias/' + post.id : '/admin/materias' %>" enctype="multipart/form-data" data-post-form>
+  <form class="post-form" data-csrf="<%= csrf %>" method="post" action="<%= post.id ? '/admin/materias/' + post.id : '/admin/materias' %>" enctype="multipart/form-data" data-post-form>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="current_cover" value="<%= post.cover || '' %>">
 
@@ -33,10 +33,17 @@
             <button type="button" data-md-line="> " title="Citação">Citação</button>
             <button type="button" data-md-line="- " title="Lista">Lista</button>
             <button type="button" data-md-link title="Link">Link</button>
+            <button type="button" class="tool-photo" data-inline-photo title="Colocar uma foto onde está o cursor">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+              Foto no texto
+            </button>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-inline-input>
           </div>
         </div>
         <textarea id="body" name="body" rows="18" data-body placeholder="Escreva a matéria. Deixe uma linha em branco entre os parágrafos."><%= post.body %></textarea>
-        <p class="hint">Dica: <code>**texto**</code> deixa em negrito, <code>## Título</code> cria um intertítulo e <code>&gt; frase</code> vira citação.</p>
+        <p class="inline-status" data-inline-status hidden></p>
+        <p class="hint">Para colocar uma foto no meio da matéria, clique no ponto do texto onde ela deve ficar e use <b>Foto no texto</b>. Ela entra assim: <code>![Legenda](/uploads/foto.jpg "Foto: Nome do fotógrafo")</code>. Troque a legenda e o crédito à vontade.</p>
+        <p class="hint"><code>**texto**</code> deixa em negrito, <code>## Título</code> cria um intertítulo e <code>&gt; frase</code> vira citação.</p>
       </div>
 
       <div class="field">
@@ -66,6 +73,7 @@
               <div class="media-item">
                 <% if (m.kind === 'image') { %><img src="/uploads/<%= m.filename %>" alt=""><% } else { %><video src="/uploads/<%= m.filename %>" preload="metadata" muted></video><% } %>
                 <input name="caption_<%= m.id %>" value="<%= m.caption %>" placeholder="Legenda" aria-label="Legenda">
+                <% if (m.kind === 'image') { %><button type="button" class="mini-btn" data-insert-src="/uploads/<%= m.filename %>" data-insert-cap="<%= m.caption %>">Inserir no texto</button><% } %>
                 <div class="media-row">
                   <label>Ordem <input type="number" name="position_<%= m.id %>" value="<%= m.position %>" class="pos"></label>
                   <label class="del"><input type="checkbox" name="delete_media" value="<%= m.id %>"> Excluir</label>
@@ -94,6 +102,15 @@
         <label for="format">Formato</label>
         <input id="format" name="format" maxlength="80" value="<%= post.format %>" placeholder="Ex.: Reportagem · vídeo" list="formatos">
         <datalist id="formatos"><option value="Reportagem"><option value="Entrevista"><option value="Perfil"><option value="Explicativo"><option value="Infográfico"><option value="Vídeo"><option value="Podcast"></datalist>
+      </div>
+
+      <div class="panel">
+        <label for="author_name">Reportagem de</label>
+        <input id="author_name" name="author_name" maxlength="120" value="<%= post.author_name || '' %>" placeholder="<%= user.name %>">
+        <p class="hint">Quem escreveu. Em branco, aparece o seu nome.</p>
+        <label for="credits">Outros créditos</label>
+        <textarea id="credits" name="credits" rows="4" maxlength="2000" placeholder="Fotos: Ana Souza&#10;Edição: Pedro Lima&#10;Orientação: Prof. Maria"><%= post.credits || '' %></textarea>
+        <p class="hint">Um por linha, no formato <code>Função: Nome</code>. Aparecem no fim da matéria.</p>
       </div>
 
       <div class="panel">

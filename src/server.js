@@ -7,7 +7,7 @@ const helmet = require('helmet');
 
 const { pool, migrate, getSettings } = require('./db');
 const { EDITORIAS, icon } = require('./editorias');
-const { csrf, fmtDate } = require('./helpers');
+const { csrf, fmtDate, initials } = require('./helpers');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -65,6 +65,7 @@ app.use(async (req, res, next) => {
   res.locals.EDITORIAS = EDITORIAS;
   res.locals.icon = icon;
   res.locals.fmtDate = fmtDate;
+  res.locals.initials = initials;
   res.locals.user = req.session.user || null;
   res.locals.path = req.path;
   res.locals.flash = req.session.flash || null;

@@ -3,23 +3,25 @@
     <a class="brand" href="/" aria-label="Mosaico+, página inicial"><%- include('logo') %></a>
     <nav class="main-nav" aria-label="Editorias">
       <% EDITORIAS.forEach(function (e) { %>
-        <a href="/editoria/<%= e.slug %>" <%- path === '/editoria/' + e.slug ? 'aria-current="page"' : '' %>><%- icon(e.icon) %><span><%= e.name %></span></a>
+        <a href="/editoria/<%= e.slug %>" <%- path === '/editoria/' + e.slug ? 'aria-current="page"' : '' %>><%= e.name %></a>
       <% }) %>
     </nav>
     <div class="bar-actions">
-      <form class="search" action="/busca" method="get" role="search">
-        <input type="search" name="q" placeholder="Buscar" aria-label="Buscar no portal" value="<%= typeof q !== 'undefined' ? q : '' %>">
+      <form class="search-pill compact" action="/busca" method="get" role="search">
+        <input type="search" name="q" placeholder="Buscar matérias…" aria-label="Buscar no portal" value="<%= typeof q !== 'undefined' ? q : '' %>">
         <button type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
       </form>
-      <a class="link-sobre" href="/sobre">Sobre nós</a>
-      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-btn>Menu</button>
+      <a class="btn outline sm hide-sm" href="/sobre">Sobre nós</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Abrir menu" data-menu-btn>
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </div>
   <div class="mobile-menu" id="mobile-menu" hidden data-menu>
     <div class="wrap">
-      <% EDITORIAS.forEach(function (e) { %><a href="/editoria/<%= e.slug %>"><%- icon(e.icon) %><%= e.name %></a><% }) %>
-      <a href="/sobre">Sobre nós</a>
-      <form action="/busca" method="get" role="search" class="search wide"><input type="search" name="q" placeholder="Buscar no portal" aria-label="Buscar no portal"><button type="submit">Buscar</button></form>
+      <form action="/busca" method="get" role="search" class="search-pill"><input type="search" name="q" placeholder="Buscar matérias…" aria-label="Buscar no portal"><button type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></form>
+      <% EDITORIAS.forEach(function (e) { %><a href="/editoria/<%= e.slug %>"><span class="dot tone-<%= e.tone %>"><%- icon(e.icon) %></span><%= e.name %></a><% }) %>
+      <a href="/sobre"><span class="dot plain">+</span>Sobre nós</a>
     </div>
   </div>
 </header>

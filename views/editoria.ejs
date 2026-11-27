@@ -2,16 +2,14 @@
 <%- include('partials/header') %>
 <main class="wrap">
   <section class="page-head">
-    <span class="page-ico tone-<%= ed.tone %>" data-reveal><%- icon(ed.icon) %></span>
-    <div>
-      <h1 data-split><%= ed.name %></h1>
-      <p data-reveal><%= ed.desc %></p>
-    </div>
+    <span class="pill-badge tone-<%= ed.tone %>" data-reveal><%- icon(ed.icon) %>Editoria</span>
+    <h1 data-split><%= ed.name %></h1>
+    <p data-reveal><%= ed.desc %></p>
   </section>
   <% if (posts.length) { %>
-    <div class="grid section"><% posts.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+    <div class="grid"><% posts.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
   <% } else { %>
-    <div class="empty section" data-reveal><p>As primeiras matérias de <%= ed.name %> estão em produção.</p><a class="btn ghost" href="/">Voltar para a capa</a></div>
+    <div class="empty" data-reveal><p>As primeiras matérias de <%= ed.name %> estão em produção.</p><a class="btn outline" href="/">Voltar para a capa</a></div>
   <% } %>
 </main>
 <%- include('partials/footer') %>

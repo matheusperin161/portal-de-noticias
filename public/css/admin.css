@@ -56,7 +56,7 @@ textarea { resize: vertical; }
 .post-form { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
 .form-main { display: grid; gap: 24px; }
 .field { display: grid; gap: 8px; }
-.form-side { display: grid; gap: 16px; position: sticky; top: 88px; }
+.form-side { display: grid; gap: 16px; align-content: start; }
 .form-side .panel { display: grid; gap: 10px; }
 .label-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toolbar { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -119,3 +119,17 @@ textarea { resize: vertical; }
   .badges { width: 100%; justify-content: flex-start; }
   .login-card { padding: 28px 22px; }
 }
+
+/* foto no meio do texto e créditos */
+.toolbar { flex-wrap: wrap; }
+.toolbar button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); font-size: 13.5px; transition: background .2s, border-color .2s; }
+.toolbar button:hover { background: var(--bg); border-color: #D9CDBE; }
+.toolbar .tool-photo { background: var(--green); border-color: var(--green); color: #fff; font-weight: 500; }
+.toolbar .tool-photo:hover { background: var(--green-2); border-color: var(--green-2); }
+.toolbar .tool-photo svg { width: 16px; height: 16px; }
+.inline-status { margin: 0; font-size: 14px; font-weight: 500; color: var(--green); background: var(--green-tint, #E6F0EA); border-radius: 12px; padding: 10px 14px; }
+.inline-status.bad { color: var(--wine); background: #F8E4E7; }
+.mini-btn { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: 13px; font-weight: 500; color: var(--green); transition: background .2s, border-color .2s; }
+.mini-btn:hover { background: var(--green); border-color: var(--green); color: #fff; }
+.form-side .panel label + .hint, .form-side .panel .hint { margin-top: 6px; }
+.form-side .panel textarea { resize: vertical; }

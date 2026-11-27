@@ -1,5 +1,5 @@
 <% var e = EDITORIAS.find(function (x) { return x.slug === p.editoria; }) || EDITORIAS[0]; %>
-<a class="card" href="/materia/<%= p.slug %>" data-reveal>
+<a class="card" href="/materia/<%= p.slug %>" data-reveal data-ed="<%= e.slug %>">
   <div class="card-media tone-<%= e.tone %>">
     <% if (p.cover) { %>
       <img src="/uploads/<%= p.cover %>" alt="" loading="lazy">
@@ -8,9 +8,12 @@
     <% } %>
   </div>
   <div class="card-body">
-    <span class="kicker"><%- icon(e.icon) %><%= e.name %></span>
+    <span class="kicker tone-text-<%= e.tone %>"><%= e.name %></span>
     <h3><%= p.title %></h3>
     <% if (p.summary) { %><p><%= p.summary %></p><% } %>
-    <span class="meta"><%= fmtDate(p.published_at) %><% if (p.format) { %> · <%= p.format %><% } %></span>
+    <div class="card-foot">
+      <%- include('byline', { name: p.author, tone: e.tone }) %>
+      <span class="read"><%= p.minutes || 1 %> min de leitura</span>
+    </div>
   </div>
 </a>

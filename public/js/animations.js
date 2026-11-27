@@ -82,7 +82,7 @@
       btn.addEventListener('click', function () {
         var open = btn.getAttribute('aria-expanded') === 'true';
         btn.setAttribute('aria-expanded', String(!open));
-        btn.textContent = open ? 'Menu' : 'Fechar';
+        btn.setAttribute('aria-label', open ? 'Abrir menu' : 'Fechar menu');
         menu.hidden = open;
       });
     }
@@ -124,6 +124,12 @@
     // 6. Galeria com tela cheia (lightbox), com setas do teclado.
     var lb = document.querySelector('[data-lightbox]');
     if (lb) {
+      // Fotos no meio do texto também abrem em tela cheia.
+      document.querySelectorAll('.inline-fig img').forEach(function (im) {
+        im.setAttribute('data-zoom-src', im.getAttribute('src'));
+        var fc = im.parentNode.querySelector('figcaption');
+        im.setAttribute('data-caption', fc ? Array.prototype.map.call(fc.children, function (c) { return c.textContent.trim(); }).join(' · ') : '');
+      });
       var shots = Array.prototype.slice.call(document.querySelectorAll('[data-zoom-src]'));
       var cover = document.querySelector('[data-zoom]');
       if (cover) shots.unshift(cover);
@@ -152,7 +158,34 @@
       if (shots.length < 2) lb.querySelectorAll('.lb-nav').forEach(function (b) { b.hidden = true; });
     }
 
-    // 7. Copiar o link da matéria.
+    // 7. Abas das editorias na capa: filtram as matérias com uma transição suave.
+    var tabs = document.querySelector('[data-tabs]');
+    var tabGrid = document.querySelector('[data-tab-grid]');
+    if (tabs && tabGrid) {
+      var tabEmpty = document.querySelector('[data-tab-empty]');
+      var tabLink = document.querySelector('[data-tab-link]');
+      var cards = Array.prototype.slice.call(tabGrid.querySelectorAll('.card'));
+      tabs.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-tab]');
+        if (!b) return;
+        var ed = b.getAttribute('data-tab');
+        tabs.querySelectorAll('[data-tab]').forEach(function (t) { t.setAttribute('aria-selected', String(t === b)); });
+        b.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+        tabGrid.classList.add('switching');
+        setTimeout(function () {
+          var shown = 0;
+          cards.forEach(function (c) {
+            var on = ed === 'todas' || c.getAttribute('data-ed') === ed;
+            c.hidden = !on;
+            if (on) { c.classList.add('in'); shown++; }
+          });
+          if (tabEmpty) { tabEmpty.hidden = shown > 0; if (tabLink) tabLink.href = '/editoria/' + ed; }
+          tabGrid.classList.remove('switching');
+        }, reduce ? 0 : 180);
+      });
+    }
+
+    // 8. Copiar o link da matéria.
     var copyBtn = document.querySelector('[data-copy-link]');
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
