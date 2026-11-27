@@ -93,7 +93,7 @@ Cada `git push` para o GitHub faz o Railway publicar a versão nova sozinho. O b
 ## Hospedar numa VPS (Hostinger ou outra) com domínio próprio
 
 A pasta `deploy/` tem tudo pronto para uma VPS com **Ubuntu 22.04 ou 24.04**:
-- `instalar-vps.sh`: instala Node.js 20, PostgreSQL, PM2, Nginx, firewall e HTTPS grátis.
+- `instalar-vps.sh`: instala o que faltar (Node.js 20, PostgreSQL, PM2, Nginx, Certbot), cria o banco, liga o portal na porta 3100 e ativa o HTTPS grátis. Pode rodar numa VPS que já tem outros sites: ele não mexe nos sites existentes do Nginx.
 - `atualizar.sh`: publica a versão mais nova do GitHub.
 - `ecosystem.config.js` e `nginx-mosaico.conf`: configurações usadas pelo instalador.
 

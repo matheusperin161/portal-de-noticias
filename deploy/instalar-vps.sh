@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Instala o portal Mosaico+ numa VPS Ubuntu (Hostinger ou outra), com:
 # Node.js 20, PostgreSQL, PM2 (mantém o site ligado), Nginx e HTTPS grátis (Let's Encrypt).
+# Feito para conviver com outros sites na mesma VPS: só instala o que falta, não mexe
+# nos sites que já existem no Nginx e não liga o firewall se ele estiver desligado.
 # Uso, como root na VPS:  bash instalar-vps.sh
 set -euo pipefail
 
@@ -9,6 +11,7 @@ REPO="${REPO:-https://github.com/matheusperin161/portal-de-noticias.git}"
 PASTA=/var/www/mosaico
 UPLOADS=/var/www/mosaico-uploads
 USUARIO=mosaico
+PORTA="${PORTA:-3100}"
 
 if [ "$(id -u)" -ne 0 ]; then echo "Rode como root (ou com sudo)."; exit 1; fi
 
@@ -22,15 +25,21 @@ while true; do
 done
 read -rp "E-mail para o certificado HTTPS (avisos de renovação): " CERT_EMAIL
 
-echo "==> Atualizando o sistema e instalando pacotes"
+if ss -tln | grep -qE "[:.]$PORTA\s"; then echo "A porta $PORTA já está em uso por outro programa. Rode de novo com outra, ex.: PORTA=3200 bash instalar-vps.sh"; exit 1; fi
+if [ -e /etc/nginx/sites-enabled/mosaico ] && ! grep -q "$DOMINIO" /etc/nginx/sites-enabled/mosaico; then echo "Já existe um site 'mosaico' no Nginx que não é do $DOMINIO. Confira antes de continuar."; exit 1; fi
+
+echo "==> Instalando só o que estiver faltando"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -y
-apt-get install -y curl git nginx postgresql ufw ca-certificates
+FALTA=""
+for pac in curl git nginx postgresql certbot python3-certbot-nginx ca-certificates; do
+  dpkg -s "$pac" >/dev/null 2>&1 || FALTA="$FALTA $pac"
+done
+if [ -n "$FALTA" ]; then apt-get update -y && apt-get install -y $FALTA; fi
 if ! command -v node >/dev/null || [ "$(node -v | cut -d. -f1 | tr -d v)" -lt 20 ]; then
   curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
   apt-get install -y nodejs
 fi
-npm install -g pm2
+command -v pm2 >/dev/null || npm install -g pm2
 
 echo "==> Criando o usuário do sistema e as pastas"
 id "$USUARIO" >/dev/null 2>&1 || useradd --system --create-home --shell /bin/bash "$USUARIO"
@@ -57,7 +66,7 @@ ADMIN_EMAIL=$ADMIN_EMAIL
 ADMIN_PASSWORD="$ADMIN_PASSWORD"
 UPLOAD_DIR=$UPLOADS
 NODE_ENV=production
-PORT=3000
+PORT=$PORTA
 ENV
 chown "$USUARIO:$USUARIO" "$PASTA/.env"; chmod 600 "$PASTA/.env"
 
@@ -67,16 +76,20 @@ sudo -u "$USUARIO" bash -c "cd $PASTA && pm2 startOrReload deploy/ecosystem.conf
 env PATH="$PATH:/usr/bin" pm2 startup systemd -u "$USUARIO" --hp "/home/$USUARIO" >/dev/null
 
 echo "==> Configurando o Nginx para $DOMINIO"
-sed "s/DOMINIO/$DOMINIO/g; s#UPLOADS#$UPLOADS#g" "$PASTA/deploy/nginx-mosaico.conf" > /etc/nginx/sites-available/mosaico
+sed "s/DOMINIO/$DOMINIO/g; s#UPLOADS#$UPLOADS#g; s/PORTA/$PORTA/g" "$PASTA/deploy/nginx-mosaico.conf" > /etc/nginx/sites-available/mosaico
 ln -sf /etc/nginx/sites-available/mosaico /etc/nginx/sites-enabled/mosaico
-rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl reload nginx
+if ! nginx -t; then
+  echo "A configuração do Nginx deu erro. Desfazendo para não afetar os outros sites."
+  rm -f /etc/nginx/sites-enabled/mosaico; exit 1
+fi
+systemctl reload nginx
 
-echo "==> Firewall: só SSH, HTTP e HTTPS"
-ufw allow OpenSSH >/dev/null; ufw allow 'Nginx Full' >/dev/null; ufw --force enable >/dev/null
+if ufw status | grep -q "Status: active"; then
+  echo "==> Firewall ativo: liberando HTTP e HTTPS"
+  ufw allow 'Nginx Full' >/dev/null
+fi
 
 echo "==> Certificado HTTPS"
-apt-get install -y certbot python3-certbot-nginx
 if certbot --nginx -d "$DOMINIO" -d "www.$DOMINIO" --non-interactive --agree-tos -m "$CERT_EMAIL" --redirect; then
   echo "HTTPS ativo."
 else
@@ -85,6 +98,6 @@ else
 fi
 
 sleep 2
-curl -fs http://127.0.0.1:3000/healthz >/dev/null && echo "Portal respondendo." || echo "AVISO: o portal não respondeu. Veja: sudo -u $USUARIO pm2 logs mosaico"
+curl -fs http://127.0.0.1:$PORTA/healthz >/dev/null && echo "Portal respondendo." || echo "AVISO: o portal não respondeu. Veja: sudo -u $USUARIO pm2 logs mosaico"
 echo
 echo "Pronto! Site: https://$DOMINIO   Painel: https://$DOMINIO/admin"
