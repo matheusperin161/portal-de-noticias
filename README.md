@@ -90,6 +90,45 @@ Depois de salvar, o Railway refaz o deploy sozinho. O administrador é criado na
 ### Atualizar o site depois
 Cada `git push` para o GitHub faz o Railway publicar a versão nova sozinho. O banco e as fotos do volume continuam lá.
 
+## Hospedar numa VPS (Hostinger ou outra) com domínio próprio
+
+A pasta `deploy/` tem tudo pronto para uma VPS com **Ubuntu 22.04 ou 24.04**:
+- `instalar-vps.sh`: instala Node.js 20, PostgreSQL, PM2, Nginx, firewall e HTTPS grátis.
+- `atualizar.sh`: publica a versão mais nova do GitHub.
+- `ecosystem.config.js` e `nginx-mosaico.conf`: configurações usadas pelo instalador.
+
+### 1. Apontar o domínio para a VPS
+No hPanel da Hostinger, em **Domínios → mosaico-plus.com → DNS / Nameservers**, deixe estes registros (apague outros registros `A` de `@` e `www`):
+
+| Tipo | Nome | Aponta para |
+|---|---|---|
+| A | @ | IP da sua VPS |
+| A | www | IP da sua VPS |
+
+O IP aparece em **VPS → Gerenciar**. A mudança costuma valer em minutos, mas pode levar algumas horas.
+
+### 2. Instalar
+Acesse a VPS pelo Terminal (`ssh root@IP-DA-VPS`) e rode:
+```bash
+git clone https://github.com/matheusperin161/portal-de-noticias.git /var/www/mosaico
+bash /var/www/mosaico/deploy/instalar-vps.sh
+```
+O script pergunta o e-mail e a senha do administrador e o e-mail para o certificado HTTPS. No fim, o site fica em `https://mosaico-plus.com` e o painel em `https://mosaico-plus.com/admin`.
+
+Se o repositório for privado, o `git clone` vai pedir usuário e um token do GitHub (Settings → Developer settings → Personal access tokens).
+
+### 3. Atualizar depois de cada `git push`
+```bash
+bash /var/www/mosaico/deploy/atualizar.sh
+```
+
+### Onde ficam as coisas na VPS
+- Código: `/var/www/mosaico` (configurações em `.env`)
+- Fotos e vídeos: `/var/www/mosaico-uploads`
+- Ver o que está acontecendo: `sudo -u mosaico pm2 logs mosaico`
+- Reiniciar: `sudo -u mosaico pm2 restart mosaico`
+- Cópia de segurança do banco: `sudo -u postgres pg_dump mosaico > mosaico-backup.sql`
+
 ## Se algo der errado
 - **Deploy falha com "Faltou a variável DATABASE_URL"**: confira o passo 5 e se o banco foi criado no mesmo projeto.
 - **"Faltou a variável SESSION_SECRET"**: adicione essa variável.
