@@ -19,9 +19,13 @@
 
   <div class="marquee" aria-hidden="true">
     <div class="marquee-track" data-marquee>
-      <% for (var k = 0; k < 2; k++) { EDITORIAS.forEach(function (e) { %>
-        <span class="tone-text-<%= e.tone %>"><%- icon(e.icon) %><%= e.name %></span>
-      <% }) } %>
+      <% for (var g = 0; g < 2; g++) { %>
+      <div class="marquee-group">
+        <% for (var k = 0; k < 3; k++) { EDITORIAS.forEach(function (e) { %>
+          <span class="tone-text-<%= e.tone %>"><%- icon(e.icon) %><%= e.name %></span>
+        <% }) } %>
+      </div>
+      <% } %>
     </div>
   </div>
 

@@ -97,10 +97,10 @@ p { margin: 0; }
 
 /* faixa de editorias que corre */
 .marquee { margin-top: clamp(48px, 7vw, 88px); border-block: 1px solid var(--line); overflow: hidden; padding: 18px 0; }
-.marquee-track { display: flex; gap: 48px; width: max-content; animation: marquee 32s linear infinite; }
+.marquee-track { display: flex; width: max-content; animation: marquee 90s linear infinite; will-change: transform; }
+.marquee-group { display: flex; gap: 48px; padding-right: 48px; flex-shrink: 0; }
 .marquee-track span { display: inline-flex; align-items: center; gap: 10px; font: 600 22px 'Fredoka', Arial, sans-serif; white-space: nowrap; }
 .marquee-track .ico { width: 24px; height: 24px; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
 .tone-text-wine { color: var(--wine); }
 .tone-text-green { color: var(--green); }
 
