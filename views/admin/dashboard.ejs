@@ -1,0 +1,44 @@
+<%- include('../partials/head', { admin: true }) %>
+<%- include('nav') %>
+<main class="wrap admin-main">
+  <div class="admin-head">
+    <div>
+      <h1>Matérias</h1>
+      <p class="muted"><%= posts.length %> <%= posts.length === 1 ? 'matéria' : 'matérias' %><%= filter ? ' nesta editoria' : '' %></p>
+    </div>
+    <a class="btn primary" href="/admin/materias/nova">+ Nova matéria</a>
+  </div>
+
+  <nav class="chips" aria-label="Filtrar por editoria">
+    <a href="/admin" class="chip <%= !filter ? 'on' : '' %>">Todas</a>
+    <% EDITORIAS.forEach(function (e) { %><a href="/admin?editoria=<%= e.slug %>" class="chip <%= filter === e.slug ? 'on' : '' %>"><%- icon(e.icon) %><%= e.name %></a><% }) %>
+  </nav>
+
+  <% if (!posts.length) { %>
+    <div class="empty">
+      <p>Nenhuma matéria ainda.</p>
+      <a class="btn primary" href="/admin/materias/nova">Escrever a primeira</a>
+    </div>
+  <% } else { %>
+    <ul class="post-list">
+      <% posts.forEach(function (p) { var e = EDITORIAS.find(function (x) { return x.slug === p.editoria; }) || EDITORIAS[0]; %>
+        <li>
+          <a class="post-row" href="/admin/materias/<%= p.id %>">
+            <span class="thumb tone-<%= e.tone %>"><% if (p.cover) { %><img src="/uploads/<%= p.cover %>" alt=""><% } else { %><%- icon(e.icon) %><% } %></span>
+            <span class="post-info">
+              <strong><%= p.title %></strong>
+              <span class="muted"><%= e.name %> · <%= fmtDate(p.published_at) %><% if (p.media_count) { %> · <%= p.media_count %> <%= p.media_count === 1 ? 'arquivo' : 'arquivos' %><% } %></span>
+            </span>
+            <span class="badges">
+              <% if (p.featured) { %><span class="badge wine">Capa</span><% } %>
+              <span class="badge <%= p.published ? 'green' : '' %>"><%= p.published ? 'Publicada' : 'Rascunho' %></span>
+            </span>
+          </a>
+          <a class="view-link" href="/materia/<%= p.slug %>" target="_blank" rel="noopener" aria-label="Ver no portal: <%= p.title %>">↗</a>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</main>
+</body>
+</html>

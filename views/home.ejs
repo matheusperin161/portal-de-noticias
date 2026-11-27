@@ -1,0 +1,88 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main>
+  <section class="hero wrap">
+    <div class="hero-text">
+      <p class="eyebrow" data-reveal>Portal de jornalismo especializado</p>
+      <h1 class="hero-title" data-split>Notícia com <em>profundidade</em> em seis áreas que movem a nossa região.</h1>
+      <p class="hero-sub" data-reveal>Meio ambiente, rural, esporte, política, moda e cultura. Cada editoria é uma peça; juntas, formam o mosaico.</p>
+      <div class="hero-cta" data-reveal>
+        <% if (lead) { %><a class="btn primary" href="/materia/<%= lead.slug %>">Ler a reportagem de capa</a><% } %>
+        <a class="btn ghost" href="#editorias">Ver as editorias</a>
+      </div>
+    </div>
+    <div class="hero-art" data-flower>
+      <%- include('partials/flor') %>
+      <p class="flower-label" data-flower-label aria-live="polite">Passe o mouse nas pétalas</p>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track" data-marquee>
+      <% for (var k = 0; k < 2; k++) { EDITORIAS.forEach(function (e) { %>
+        <span class="tone-text-<%= e.tone %>"><%- icon(e.icon) %><%= e.name %></span>
+      <% }) } %>
+    </div>
+  </div>
+
+  <% if (lead) { var le = EDITORIAS.find(function (x) { return x.slug === lead.editoria; }) || EDITORIAS[0]; %>
+  <section class="wrap section">
+    <a class="lead" href="/materia/<%= lead.slug %>" data-reveal>
+      <div class="lead-media tone-<%= le.tone %>">
+        <% if (lead.cover) { %><img src="/uploads/<%= lead.cover %>" alt=""><% } else { %><%- icon(le.icon, 'card-ico big') %><% } %>
+      </div>
+      <div class="lead-body">
+        <span class="kicker"><%- icon(le.icon) %><%= le.name %> · Reportagem de capa</span>
+        <h2><%= lead.title %></h2>
+        <% if (lead.summary) { %><p><%= lead.summary %></p><% } %>
+        <span class="read-more">Ler matéria <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+  </section>
+  <% } %>
+
+  <section class="wrap section">
+    <div class="section-head" data-reveal>
+      <h2>Últimas <em>matérias</em></h2>
+    </div>
+    <% if (latest.length) { %>
+      <div class="grid"><% latest.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+    <% } else if (!lead) { %>
+      <div class="empty" data-reveal>
+        <p>Ainda não há matérias publicadas.</p>
+        <a class="btn primary" href="/admin">Publicar a primeira matéria</a>
+      </div>
+    <% } else { %>
+      <p class="muted" data-reveal>As próximas matérias aparecem aqui assim que forem publicadas.</p>
+    <% } %>
+  </section>
+
+  <section class="wrap section" id="editorias">
+    <div class="section-head" data-reveal>
+      <h2>Seis <em>editorias</em></h2>
+      <p>Escolha por onde começar.</p>
+    </div>
+    <div class="ed-grid">
+      <% EDITORIAS.forEach(function (e) { %>
+        <a class="ed-tile tone-<%= e.tone %>" href="/editoria/<%= e.slug %>" data-reveal>
+          <span class="ed-ico"><%- icon(e.icon) %></span>
+          <h3><%= e.name %></h3>
+          <p><%= e.desc %></p>
+          <span class="ed-count"><%= count[e.slug] ? count[e.slug] + (count[e.slug] === 1 ? ' matéria' : ' matérias') : 'Em breve' %></span>
+        </a>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="about-band">
+    <div class="wrap about-inner">
+      <div data-reveal>
+        <h2>Ir além da <em>notícia rápida</em></h2>
+        <p>Nossa missão é produzir pautas de jornalismo especializado em diferentes áreas de interesse público.</p>
+        <a class="btn light" href="/sobre">Sobre nós</a>
+      </div>
+      <%- include('partials/social', { variant: 'dark' }) %>
+    </div>
+  </section>
+</main>
+<%- include('partials/footer') %>

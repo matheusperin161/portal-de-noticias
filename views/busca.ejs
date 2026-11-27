@@ -1,0 +1,20 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="wrap">
+  <section class="page-head">
+    <div>
+      <h1><%= q ? 'Busca: “' + q + '”' : 'Buscar no portal' %></h1>
+      <% if (q) { %><p><%= posts.length %> <%= posts.length === 1 ? 'resultado' : 'resultados' %></p><% } %>
+    </div>
+  </section>
+  <form class="search wide big" action="/busca" method="get" role="search">
+    <input type="search" name="q" value="<%= q %>" placeholder="Digite um tema, como araucária ou cultura" aria-label="Buscar no portal">
+    <button type="submit">Buscar</button>
+  </form>
+  <% if (posts.length) { %>
+    <div class="grid section"><% posts.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+  <% } else if (q) { %>
+    <div class="empty section"><p>Nada encontrado. Tente outra palavra ou navegue pelas editorias.</p></div>
+  <% } %>
+</main>
+<%- include('partials/footer') %>

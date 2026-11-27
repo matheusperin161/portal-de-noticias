@@ -1,0 +1,30 @@
+<%
+  var redes = [['instagram','Instagram'],['tiktok','TikTok'],['facebook','Facebook'],['spotify','Spotify'],['youtube','YouTube'],['x','X']]
+    .filter(function (r) { return settings['social_' + r[0]]; });
+%>
+<footer class="site-footer">
+  <div class="wrap foot">
+    <div class="foot-brand">
+      <div class="foot-logo"><%- include('logo-neg') %></div>
+      <p>Portal de jornalismo especializado. Várias áreas, um só compromisso com o jornalismo de qualidade.</p>
+    </div>
+    <div>
+      <h2>Editorias</h2>
+      <ul><% EDITORIAS.forEach(function (e) { %><li><a href="/editoria/<%= e.slug %>"><%= e.name %></a></li><% }) %></ul>
+    </div>
+    <div>
+      <h2>Siga o Mosaico+</h2>
+      <% if (redes.length) { %>
+        <ul><% redes.forEach(function (r) { %><li><a href="<%= settings['social_' + r[0]] %>" target="_blank" rel="noopener"><%= r[1] %></a></li><% }) %></ul>
+      <% } else { %>
+        <p class="muted">Os links das redes aparecem aqui assim que forem cadastrados no painel.</p>
+      <% } %>
+    </div>
+    <div class="legal">
+      <span>Projeto acadêmico de Jornalismo · Unochapecó · Chapecó, SC</span>
+      <a href="<%= user ? '/admin' : '/admin/entrar' %>"><%= user ? 'Painel' : 'Entrar' %></a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

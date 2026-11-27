@@ -1,0 +1,23 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main>
+  <section class="wrap narrow page-head stacked">
+    <p class="eyebrow" data-reveal>Sobre nós</p>
+    <h1 data-split>Nossa missão é produzir pautas de jornalismo <em>especializado</em> em diferentes áreas de interesse público.</h1>
+  </section>
+  <section class="wrap narrow article-body" data-reveal>
+    <% (settings.about || '').split(/\n\s*\n/).forEach(function (par) { if (par.trim()) { %><p><%= par.trim() %></p><% } }) %>
+  </section>
+  <section class="wrap section about-flower" data-flower>
+    <%- include('partials/flor') %>
+    <div>
+      <h2>Uma pétala para cada <em>editoria</em></h2>
+      <p>O símbolo do Mosaico+ é uma flor de seis pétalas. Cada uma representa uma editoria, e todas se encontram no mesmo centro.</p>
+      <p class="flower-label" data-flower-label aria-live="polite">Passe o mouse nas pétalas</p>
+    </div>
+  </section>
+  <section class="about-band">
+    <div class="wrap about-inner"><%- include('partials/social', { variant: 'dark' }) %></div>
+  </section>
+</main>
+<%- include('partials/footer') %>

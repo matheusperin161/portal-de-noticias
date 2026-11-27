@@ -1,0 +1,30 @@
+<%- include('../partials/head', { admin: true }) %>
+<%- include('nav') %>
+<main class="wrap admin-main narrow-admin">
+  <div class="admin-head"><div><h1>Usuários</h1><p class="muted">Quem pode entrar no painel e publicar matérias.</p></div></div>
+  <% if (error) { %><p class="flash warn" role="alert"><%= error %></p><% } %>
+  <ul class="user-list panel">
+    <% users.forEach(function (u) { %>
+      <li>
+        <span><strong><%= u.name %></strong><br><span class="muted"><%= u.email %> · <%= u.role === 'admin' ? 'Administrador' : 'Editor' %></span></span>
+        <% if (u.id !== user.id) { %>
+          <form method="post" action="/admin/usuarios/<%= u.id %>/excluir" data-confirm="Remover <%= u.name %> do painel?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger small" type="submit">Remover</button>
+          </form>
+        <% } else { %><span class="badge green">Você</span><% } %>
+      </li>
+    <% }) %>
+  </ul>
+  <h2 class="sub">Adicionar usuário</h2>
+  <form method="post" action="/admin/usuarios" class="panel stack">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label for="n">Nome</label><input id="n" name="name" required maxlength="100">
+    <label for="e">E-mail</label><input id="e" name="email" type="email" required>
+    <label for="p">Senha inicial (mínimo 8 caracteres)</label><input id="p" name="password" type="password" minlength="8" required autocomplete="new-password">
+    <label for="r">Permissão</label>
+    <select id="r" name="role"><option value="editor">Editor: publica matérias e edita as redes</option><option value="admin">Administrador: também gerencia usuários</option></select>
+    <button class="btn primary" type="submit">Adicionar</button>
+  </form>
+</main>
+</body>
+</html>

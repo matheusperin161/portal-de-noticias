@@ -1,0 +1,128 @@
+<%- include('../partials/head', { admin: true }) %>
+<%- include('nav') %>
+<main class="wrap admin-main">
+  <div class="admin-head">
+    <div>
+      <h1><%= post.id ? 'Editar matéria' : 'Nova matéria' %></h1>
+      <% if (post.id && post.slug) { %><p class="muted"><a href="/materia/<%= post.slug %>" target="_blank" rel="noopener">Ver no portal ↗</a></p><% } %>
+    </div>
+  </div>
+
+  <% if (errors.length) { %><div class="flash warn" role="alert"><% errors.forEach(function (e) { %><p><%= e %></p><% }) %></div><% } %>
+
+  <form class="post-form" method="post" action="<%= post.id ? '/admin/materias/' + post.id : '/admin/materias' %>" enctype="multipart/form-data" data-post-form>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="current_cover" value="<%= post.cover || '' %>">
+
+    <div class="form-main">
+      <div class="field">
+        <label for="title">Título</label>
+        <input id="title" name="title" required maxlength="200" value="<%= post.title %>" class="input-title" placeholder="Ex.: Por que a araucária está ameaçada no Oeste catarinense">
+      </div>
+      <div class="field">
+        <label for="summary">Linha fina (resumo)</label>
+        <textarea id="summary" name="summary" rows="2" maxlength="400" placeholder="Uma ou duas frases que contam do que trata a matéria."><%= post.summary %></textarea>
+      </div>
+      <div class="field">
+        <div class="label-row">
+          <label for="body">Texto da matéria</label>
+          <div class="toolbar" role="toolbar" aria-label="Formatação">
+            <button type="button" data-md="**" title="Negrito"><b>N</b></button>
+            <button type="button" data-md="_" title="Itálico"><i>I</i></button>
+            <button type="button" data-md-line="## " title="Intertítulo">Intertítulo</button>
+            <button type="button" data-md-line="> " title="Citação">Citação</button>
+            <button type="button" data-md-line="- " title="Lista">Lista</button>
+            <button type="button" data-md-link title="Link">Link</button>
+          </div>
+        </div>
+        <textarea id="body" name="body" rows="18" data-body placeholder="Escreva a matéria. Deixe uma linha em branco entre os parágrafos."><%= post.body %></textarea>
+        <p class="hint">Dica: <code>**texto**</code> deixa em negrito, <code>## Título</code> cria um intertítulo e <code>&gt; frase</code> vira citação.</p>
+      </div>
+
+      <div class="field">
+        <label>Fotos da galeria</label>
+        <label class="drop" data-drop>
+          <input type="file" name="images" accept="image/jpeg,image/png,image/webp,image/gif" multiple data-preview="images-preview">
+          <span>Arraste as fotos para cá ou <u>clique para escolher</u><br><small>JPG, PNG, WEBP ou GIF · até 10 MB cada</small></span>
+        </label>
+        <div class="previews" id="images-preview"></div>
+      </div>
+
+      <div class="field">
+        <label>Vídeos (arquivo)</label>
+        <label class="drop" data-drop>
+          <input type="file" name="videos" accept="video/mp4,video/webm,video/quicktime" multiple data-preview="videos-preview">
+          <span>Arraste os vídeos para cá ou <u>clique para escolher</u><br><small>MP4, WEBM ou MOV · até 200 MB cada</small></span>
+        </label>
+        <div class="previews" id="videos-preview"></div>
+      </div>
+
+      <% if (media.length) { %>
+        <div class="field">
+          <label>Fotos e vídeos já enviados</label>
+          <p class="hint">Escreva a legenda, mude a ordem (números menores aparecem primeiro) ou marque para excluir.</p>
+          <div class="media-list">
+            <% media.forEach(function (m) { %>
+              <div class="media-item">
+                <% if (m.kind === 'image') { %><img src="/uploads/<%= m.filename %>" alt=""><% } else { %><video src="/uploads/<%= m.filename %>" preload="metadata" muted></video><% } %>
+                <input name="caption_<%= m.id %>" value="<%= m.caption %>" placeholder="Legenda" aria-label="Legenda">
+                <div class="media-row">
+                  <label>Ordem <input type="number" name="position_<%= m.id %>" value="<%= m.position %>" class="pos"></label>
+                  <label class="del"><input type="checkbox" name="delete_media" value="<%= m.id %>"> Excluir</label>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+    </div>
+
+    <aside class="form-side">
+      <div class="panel">
+        <label class="switch"><input type="checkbox" name="published" <%= post.published ? 'checked' : '' %>><span>Publicada</span></label>
+        <label class="switch"><input type="checkbox" name="featured" <%= post.featured ? 'checked' : '' %>><span>Reportagem de capa</span></label>
+        <p class="hint">Só uma matéria fica na capa por vez.</p>
+        <button class="btn primary full" type="submit" data-submit><%= post.id ? 'Salvar alterações' : 'Publicar matéria' %></button>
+        <div class="upload-bar" data-upload-bar hidden><span></span></div>
+      </div>
+
+      <div class="panel">
+        <label for="editoria">Editoria</label>
+        <select id="editoria" name="editoria" required>
+          <% EDITORIAS.forEach(function (e) { %><option value="<%= e.slug %>" <%= post.editoria === e.slug ? 'selected' : '' %>><%= e.name %></option><% }) %>
+        </select>
+        <label for="format">Formato</label>
+        <input id="format" name="format" maxlength="80" value="<%= post.format %>" placeholder="Ex.: Reportagem · vídeo" list="formatos">
+        <datalist id="formatos"><option value="Reportagem"><option value="Entrevista"><option value="Perfil"><option value="Explicativo"><option value="Infográfico"><option value="Vídeo"><option value="Podcast"></datalist>
+      </div>
+
+      <div class="panel">
+        <label>Foto de capa</label>
+        <% if (post.cover) { %>
+          <img class="cover-now" src="/uploads/<%= post.cover %>" alt="Capa atual">
+          <label class="del"><input type="checkbox" name="remove_cover"> Remover capa</label>
+        <% } %>
+        <label class="drop small" data-drop>
+          <input type="file" name="cover" accept="image/jpeg,image/png,image/webp" data-preview="cover-preview">
+          <span><%= post.cover ? 'Trocar a capa' : 'Escolher a capa' %></span>
+        </label>
+        <div class="previews" id="cover-preview"></div>
+      </div>
+
+      <div class="panel">
+        <label for="video_url">Vídeo do YouTube ou Vimeo</label>
+        <input id="video_url" name="video_url" value="<%= post.video_url || '' %>" placeholder="https://youtube.com/watch?v=...">
+        <p class="hint">Cole o link. O vídeo aparece dentro da matéria.</p>
+      </div>
+    </aside>
+  </form>
+
+  <% if (post.id) { %>
+    <form method="post" action="/admin/materias/<%= post.id %>/excluir" class="danger-zone" data-confirm="Excluir esta matéria e todas as fotos e vídeos dela?">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button type="submit" class="btn danger">Excluir matéria</button>
+    </form>
+  <% } %>
+</main>
+</body>
+</html>

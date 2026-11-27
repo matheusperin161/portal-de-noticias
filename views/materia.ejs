@@ -1,0 +1,71 @@
+<%- include('partials/head') %>
+<div class="progress" data-progress aria-hidden="true"></div>
+<%- include('partials/header') %>
+<main>
+  <article class="article">
+    <header class="wrap narrow article-head">
+      <a class="kicker" href="/editoria/<%= ed.slug %>" data-reveal><%- icon(ed.icon) %><%= ed.name %></a>
+      <% if (!post.published) { %><p class="draft-note">Rascunho: só quem está logado vê esta matéria.</p><% } %>
+      <h1 data-split><%= post.title %></h1>
+      <% if (post.summary) { %><p class="article-sub" data-reveal><%= post.summary %></p><% } %>
+      <p class="article-meta" data-reveal>
+        <% if (post.author) { %>Por <%= post.author %> · <% } %><%= fmtDate(post.published_at) %> · <%= minutes %> min de leitura<% if (post.format) { %> · <%= post.format %><% } %>
+      </p>
+    </header>
+
+    <% if (post.cover) { %>
+      <figure class="wrap cover" data-reveal><img src="/uploads/<%= post.cover %>" alt="" data-zoom></figure>
+    <% } %>
+
+    <div class="wrap narrow article-body" data-reveal><%- bodyHtml %></div>
+
+    <% if (embed) { %>
+      <div class="wrap narrow media-block" data-reveal>
+        <div class="video-embed"><iframe src="<%= embed %>" title="Vídeo da matéria" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+      </div>
+    <% } %>
+
+    <% videos.forEach(function (v) { %>
+      <figure class="wrap narrow media-block" data-reveal>
+        <video controls preload="metadata" src="/uploads/<%= v.filename %>"></video>
+        <% if (v.caption) { %><figcaption><%= v.caption %></figcaption><% } %>
+      </figure>
+    <% }) %>
+
+    <% if (images.length) { %>
+      <section class="wrap gallery-wrap" data-reveal>
+        <h2>Galeria</h2>
+        <div class="gallery">
+          <% images.forEach(function (m) { %>
+            <figure>
+              <button type="button" class="gallery-item" data-zoom-src="/uploads/<%= m.filename %>" data-caption="<%= m.caption %>">
+                <img src="/uploads/<%= m.filename %>" alt="<%= m.caption || 'Foto da matéria' %>" loading="lazy">
+              </button>
+              <% if (m.caption) { %><figcaption><%= m.caption %></figcaption><% } %>
+            </figure>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+
+    <div class="wrap narrow share" data-reveal>
+      <button type="button" class="btn ghost" data-copy-link>Copiar link da matéria</button>
+      <span class="copied" data-copied hidden>Link copiado</span>
+    </div>
+  </article>
+
+  <% if (related.length) { %>
+    <section class="wrap section">
+      <div class="section-head" data-reveal><h2>Mais de <em><%= ed.name %></em></h2></div>
+      <div class="grid"><% related.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+    </section>
+  <% } %>
+</main>
+
+<div class="lightbox" data-lightbox hidden>
+  <button type="button" class="lb-close" data-lb-close aria-label="Fechar">×</button>
+  <button type="button" class="lb-nav prev" data-lb-prev aria-label="Foto anterior">‹</button>
+  <figure><img alt="" data-lb-img><figcaption data-lb-cap></figcaption></figure>
+  <button type="button" class="lb-nav next" data-lb-next aria-label="Próxima foto">›</button>
+</div>
+<%- include('partials/footer') %>

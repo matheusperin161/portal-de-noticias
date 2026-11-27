@@ -1,0 +1,22 @@
+<%- include('../partials/head', { admin: true }) %>
+<%- include('nav') %>
+<main class="wrap admin-main narrow-admin">
+  <div class="admin-head"><div><h1>Redes e textos</h1><p class="muted">Os links aparecem no rodapé e no bloco “Siga o Mosaico+”. Deixe em branco a rede que vocês não usam.</p></div></div>
+  <form method="post" action="/admin/configuracoes" class="panel stack">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <%
+      var nomes = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', spotify: 'Spotify', youtube: 'YouTube', x: 'X (Twitter)' };
+      var exemplos = { instagram: 'https://instagram.com/mosaicomais', tiktok: 'https://tiktok.com/@mosaicomais', facebook: 'https://facebook.com/mosaicomais', spotify: 'https://open.spotify.com/show/...', youtube: 'https://youtube.com/@mosaicomais', x: 'https://x.com/mosaicomais' };
+    %>
+    <% SOCIAL_KEYS.forEach(function (k) { %>
+      <label for="s_<%= k %>"><%= nomes[k] %></label>
+      <input id="s_<%= k %>" name="social_<%= k %>" value="<%= settings['social_' + k] || '' %>" placeholder="<%= exemplos[k] %>">
+    <% }) %>
+    <label for="about">Texto da página “Sobre nós”</label>
+    <textarea id="about" name="about" rows="10"><%= settings.about || '' %></textarea>
+    <p class="hint">Deixe uma linha em branco entre os parágrafos.</p>
+    <button class="btn primary" type="submit">Salvar</button>
+  </form>
+</main>
+</body>
+</html>

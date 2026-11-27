@@ -1,0 +1,17 @@
+<header class="admin-top">
+  <div class="wrap admin-bar">
+    <a class="brand small" href="/admin" aria-label="Painel do Mosaico+"><%- include('../partials/logo') %></a>
+    <nav class="admin-nav" aria-label="Painel">
+      <a href="/admin" <%- path === '/admin' ? 'aria-current="page"' : '' %>>Matérias</a>
+      <a href="/admin/materias/nova" <%- path === '/admin/materias/nova' ? 'aria-current="page"' : '' %>>Nova matéria</a>
+      <a href="/admin/configuracoes" <%- path === '/admin/configuracoes' ? 'aria-current="page"' : '' %>>Redes e textos</a>
+      <% if (user && user.role === 'admin') { %><a href="/admin/usuarios" <%- path === '/admin/usuarios' ? 'aria-current="page"' : '' %>>Usuários</a><% } %>
+    </nav>
+    <div class="admin-user">
+      <a href="/" target="_blank" rel="noopener">Ver o portal ↗</a>
+      <a href="/admin/senha"><%= user.name %></a>
+      <form method="post" action="/admin/sair"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="linklike">Sair</button></form>
+    </div>
+  </div>
+</header>
+<% if (flash) { %><div class="wrap"><p class="flash <%= flash.type %>" role="status"><%= flash.text %></p></div><% } %>
