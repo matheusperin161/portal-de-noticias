@@ -125,8 +125,8 @@ bash /var/www/mosaico/deploy/atualizar.sh
 ### Onde ficam as coisas na VPS
 - Código: `/var/www/mosaico` (configurações em `.env`)
 - Fotos e vídeos: `/var/www/mosaico-uploads`
-- Ver o que está acontecendo: `sudo -u mosaico pm2 logs mosaico`
-- Reiniciar: `sudo -u mosaico pm2 restart mosaico`
+- Ver o que está acontecendo: `pm2 logs mosaico`
+- Reiniciar: `pm2 restart mosaico`
 - Cópia de segurança do banco: `sudo -u postgres pg_dump mosaico > mosaico-backup.sql`
 
 ## Se algo der errado

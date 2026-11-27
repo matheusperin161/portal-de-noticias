@@ -10,7 +10,6 @@ DOMINIO="${DOMINIO:-mosaico-plus.com}"
 REPO="${REPO:-https://github.com/matheusperin161/portal-de-noticias.git}"
 PASTA=/var/www/mosaico
 UPLOADS=/var/www/mosaico-uploads
-USUARIO=mosaico
 PORTA="${PORTA:-3100}"
 
 if [ "$(id -u)" -ne 0 ]; then echo "Rode como root (ou com sudo)."; exit 1; fi
@@ -41,11 +40,9 @@ if ! command -v node >/dev/null || [ "$(node -v | cut -d. -f1 | tr -d v)" -lt 20
 fi
 command -v pm2 >/dev/null || npm install -g pm2
 
-echo "==> Criando o usuário do sistema e as pastas"
-id "$USUARIO" >/dev/null 2>&1 || useradd --system --create-home --shell /bin/bash "$USUARIO"
+echo "==> Preparando as pastas"
 mkdir -p "$UPLOADS"
 if [ -d "$PASTA/.git" ]; then git -C "$PASTA" pull; else git clone "$REPO" "$PASTA"; fi
-chown -R "$USUARIO:$USUARIO" "$PASTA" "$UPLOADS"
 
 echo "==> Criando o banco de dados"
 DB_SENHA=$(openssl rand -hex 16)
@@ -68,12 +65,15 @@ UPLOAD_DIR=$UPLOADS
 NODE_ENV=production
 PORT=$PORTA
 ENV
-chown "$USUARIO:$USUARIO" "$PASTA/.env"; chmod 600 "$PASTA/.env"
+chmod 600 "$PASTA/.env"
 
 echo "==> Instalando as dependências e ligando o portal"
-sudo -u "$USUARIO" bash -c "cd $PASTA && npm ci --omit=dev"
-sudo -u "$USUARIO" bash -c "cd $PASTA && pm2 startOrReload deploy/ecosystem.config.js && pm2 save"
-env PATH="$PATH:/usr/bin" pm2 startup systemd -u "$USUARIO" --hp "/home/$USUARIO" >/dev/null
+# Usa o mesmo Node e o mesmo PM2 dos outros sites desta VPS (o PM2 do root já liga sozinho com a VPS).
+cd "$PASTA"
+npm ci --omit=dev
+pm2 startOrReload deploy/ecosystem.config.js
+pm2 save
+systemctl is-enabled pm2-root >/dev/null 2>&1 || pm2 startup systemd >/dev/null
 
 echo "==> Configurando o Nginx para $DOMINIO"
 sed "s/DOMINIO/$DOMINIO/g; s#UPLOADS#$UPLOADS#g; s/PORTA/$PORTA/g" "$PASTA/deploy/nginx-mosaico.conf" > /etc/nginx/sites-available/mosaico
@@ -98,6 +98,6 @@ else
 fi
 
 sleep 2
-curl -fs http://127.0.0.1:$PORTA/healthz >/dev/null && echo "Portal respondendo." || echo "AVISO: o portal não respondeu. Veja: sudo -u $USUARIO pm2 logs mosaico"
+curl -fs http://127.0.0.1:$PORTA/healthz >/dev/null && echo "Portal respondendo." || echo "AVISO: o portal não respondeu. Veja: pm2 logs mosaico"
 echo
 echo "Pronto! Site: https://$DOMINIO   Painel: https://$DOMINIO/admin"
