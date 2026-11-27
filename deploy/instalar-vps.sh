@@ -42,6 +42,7 @@ command -v pm2 >/dev/null || npm install -g pm2
 
 echo "==> Preparando as pastas"
 mkdir -p "$UPLOADS"
+[ -d "$PASTA" ] && chown -R root:root "$PASTA" "$UPLOADS"
 if [ -d "$PASTA/.git" ]; then git -C "$PASTA" pull; else git clone "$REPO" "$PASTA"; fi
 
 echo "==> Criando o banco de dados"
@@ -71,7 +72,8 @@ echo "==> Instalando as dependências e ligando o portal"
 # Usa o mesmo Node e o mesmo PM2 dos outros sites desta VPS (o PM2 do root já liga sozinho com a VPS).
 cd "$PASTA"
 npm ci --omit=dev
-pm2 startOrReload deploy/ecosystem.config.js
+pm2 delete mosaico >/dev/null 2>&1 || true
+pm2 start deploy/ecosystem.config.js
 pm2 save
 systemctl is-enabled pm2-root >/dev/null 2>&1 || pm2 startup systemd >/dev/null
 

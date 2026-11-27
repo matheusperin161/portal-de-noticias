@@ -1,5 +1,9 @@
 const path = require('path');
 const fs = require('fs');
+
+// Na VPS as configurações ficam no arquivo .env da raiz do projeto (no Railway elas vêm do painel).
+const ENV_FILE = path.join(__dirname, '..', '.env');
+if (fs.existsSync(ENV_FILE) && typeof process.loadEnvFile === 'function') process.loadEnvFile(ENV_FILE);
 const express = require('express');
 const session = require('express-session');
 const PgSession = require('connect-pg-simple')(session);
