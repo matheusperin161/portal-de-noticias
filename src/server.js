@@ -96,10 +96,13 @@ app.use(async (req, res, next) => {
 });
 
 app.get('/healthz', (req, res) => res.type('text').send('ok'));
+const seo = require('./seo');
+app.use(seo.seoLocals);
+app.use('/', seo.router);
 app.use('/admin', require('./routes/admin')(UPLOAD_DIR));
 app.use('/', require('./routes/public'));
 
-app.use((req, res) => res.status(404).render('404', { title: 'Página não encontrada' }));
+app.use((req, res) => res.status(404).render('404', { title: 'Página não encontrada', noindex: true }));
 app.use((err, req, res, next) => {
   console.error(err);
   if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).send('Arquivo grande demais. Fotos até 10 MB e vídeos até 200 MB.');

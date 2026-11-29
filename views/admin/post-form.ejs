@@ -167,6 +167,16 @@
         </div>
 
         <div class="panel">
+          <h2>Como aparece no Google</h2>
+          <div class="serp" data-serp aria-live="polite">
+            <span class="serp-site"><img src="/static/img/favicon-48.png" alt="" width="18" height="18"> Mosaico+ <small>mosaico-plus.com › materia</small></span>
+            <span class="serp-title" data-serp-title>Título da matéria</span>
+            <span class="serp-desc" data-serp-desc>A linha fina aparece aqui, como resumo da matéria nos resultados de busca.</span>
+          </div>
+          <p class="hint">O Google mostra cerca de 60 caracteres do título e 160 da linha fina. Use no título as palavras que as pessoas buscariam (ex.: o nome da cidade, do time ou do tema).</p>
+        </div>
+
+        <div class="panel">
           <h2>Créditos</h2>
           <label for="author_name">Reportagem de</label>
           <input id="author_name" name="author_name" maxlength="120" value="<%= post.author_name || '' %>" placeholder="<%= user.name %>">

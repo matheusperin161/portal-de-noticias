@@ -129,6 +129,24 @@ bash /var/www/mosaico/deploy/atualizar.sh
 - Reiniciar: `pm2 restart mosaico`
 - Cópia de segurança do banco: `sudo -u postgres pg_dump mosaico > mosaico-backup.sql`
 
+## Aparecer no Google
+
+O portal já entrega ao Google tudo o que ele precisa:
+- `https://mosaico-plus.com/sitemap.xml` com a capa, as editorias e todas as matérias publicadas (atualiza sozinho);
+- `https://mosaico-plus.com/robots.txt` liberando o site e escondendo o painel e a busca;
+- título, descrição, imagem de compartilhamento e dados estruturados de notícia (`NewsArticle`) em cada matéria;
+- ícones do site para aparecer ao lado do resultado.
+
+Para cadastrar no Google Search Console (passo a passo completo):
+1. Acesse https://search.google.com/search-console e entre com a conta Google do projeto.
+2. **Adicionar propriedade → Domínio**, digite `mosaico-plus.com`.
+3. O Google mostra um registro **TXT**. No hPanel da Hostinger: **Domínios → mosaico-plus.com → DNS / Nameservers**, adicione um registro **TXT**, nome `@`, com o valor que o Google deu.
+4. Volte ao Search Console e clique em **Verificar** (pode levar alguns minutos).
+5. Em **Sitemaps**, envie `sitemap.xml`.
+6. Em **Inspeção de URL**, cole o endereço da capa e de cada matéria nova e clique em **Solicitar indexação**.
+
+Se preferir o método "Arquivo HTML" (como no ConnectTruck), coloque no `.env` da VPS `GOOGLE_VERIFICATION_FILE=googleXXXXXXXX.html` (o nome do arquivo que o Google der) e reinicie com `pm2 restart mosaico`. Para o método "Tag HTML", use `GOOGLE_SITE_VERIFICATION=código`.
+
 ## Se algo der errado
 - **Deploy falha com "Faltou a variável DATABASE_URL"**: confira o passo 5 e se o banco foi criado no mesmo projeto.
 - **"Faltou a variável SESSION_SECRET"**: adicione essa variável.

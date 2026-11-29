@@ -17,7 +17,11 @@ router.get('/', async (req, res, next) => {
     const { rows: latest } = await pool.query(`${LIST} AND p.id <> $1 ORDER BY p.published_at DESC LIMIT 12`, [lead ? lead.id : 0]);
     const { rows: counts } = await pool.query('SELECT editoria, COUNT(*)::int AS n FROM posts WHERE published = true GROUP BY editoria');
     const count = Object.fromEntries(counts.map(c => [c.editoria, c.n]));
-    res.render('home', { title: 'Mosaico+ · Portal de jornalismo especializado', lead, latest, count });
+    res.render('home', {
+      title: 'Mosaico+ · Portal de jornalismo especializado',
+      description: 'Notícias e reportagens aprofundadas de meio ambiente, rural, esporte, política, moda e cultura no Oeste catarinense. Jornalismo especializado e de interesse público.',
+      lead, latest, count
+    });
   } catch (e) { next(e); }
 });
 
@@ -26,7 +30,12 @@ router.get('/editoria/:slug', async (req, res, next) => {
   if (!ed) return next();
   try {
     const { rows: posts } = await pool.query(`${LIST} AND p.editoria = $1 ORDER BY p.published_at DESC LIMIT 60`, [ed.slug]);
-    res.render('editoria', { title: `${ed.name} · Mosaico+`, ed, posts });
+    res.render('editoria', {
+      title: `${ed.name}: notícias e reportagens · Mosaico+`,
+      description: `${ed.name} no Mosaico+: ${ed.desc}`.slice(0, 300),
+      ed, posts,
+      jsonld: [{ '@type': 'CollectionPage', name: ed.name + ' · Mosaico+', url: res.locals.siteUrl + '/editoria/' + ed.slug, isPartOf: { '@id': res.locals.siteUrl + '/#site' } }]
+    });
   } catch (e) { next(e); }
 });
 
@@ -38,9 +47,40 @@ router.get('/materia/:slug', async (req, res, next) => {
     if (!post || (!post.published && !req.session.user)) return next();
     const { rows: media } = await pool.query('SELECT * FROM media WHERE post_id = $1 ORDER BY position, id', [post.id]);
     const { rows: related } = await pool.query(`${LIST} AND p.editoria = $1 AND p.id <> $2 ORDER BY p.published_at DESC LIMIT 3`, [post.editoria, post.id]);
+    const base = res.locals.siteUrl;
+    const url = base + '/materia/' + post.slug;
+    const ed = bySlug(post.editoria);
+    const images = [post.cover, ...media.filter(m => m.kind === 'image').map(m => m.filename)].filter(Boolean).slice(0, 5).map(f => base + '/uploads/' + f);
+    const desc = post.summary || String(post.body || '').replace(/!\[[^\]]*\]\([^)]*\)|[#>*_\[\]()`~:-]|https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
     res.render('materia', {
       title: `${post.title} · Mosaico+`,
-      description: post.summary,
+      shareTitle: post.title,
+      description: desc,
+      noindex: !post.published,
+      ogType: 'article',
+      pageImage: images[0] || null,
+      articleMeta: { published: new Date(post.published_at).toISOString(), modified: new Date(post.updated_at || post.published_at).toISOString(), section: ed ? ed.name : '' },
+      jsonld: [{
+        '@type': 'NewsArticle',
+        '@id': url + '#materia',
+        mainEntityOfPage: url,
+        headline: post.title.slice(0, 110),
+        description: desc,
+        image: images.length ? images : [res.locals.ogImage],
+        datePublished: new Date(post.published_at).toISOString(),
+        dateModified: new Date(post.updated_at || post.published_at).toISOString(),
+        articleSection: ed ? ed.name : undefined,
+        inLanguage: 'pt-BR',
+        author: [{ '@type': 'Person', name: post.author }],
+        publisher: { '@id': base + '/#organizacao' }
+      }, {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Mosaico+', item: base + '/' },
+          { '@type': 'ListItem', position: 2, name: ed ? ed.name : 'Matérias', item: base + '/editoria/' + post.editoria },
+          { '@type': 'ListItem', position: 3, name: post.title, item: url }
+        ]
+      }],
       post, ed: bySlug(post.editoria),
       bodyHtml: renderBody(post.body),
       embed: post.video_url && fromUrl(post.video_url) ? embedHtml(fromUrl(post.video_url)) : null,
@@ -61,10 +101,10 @@ router.get('/busca', async (req, res, next) => {
       ({ rows: posts } = await pool.query(
         `${LIST} AND (p.title ILIKE $1 OR p.summary ILIKE $1 OR p.body ILIKE $1) ORDER BY p.published_at DESC LIMIT 40`, ['%' + q + '%']));
     }
-    res.render('busca', { title: 'Busca · Mosaico+', q, posts });
+    res.render('busca', { title: 'Busca · Mosaico+', q, posts, noindex: true });
   } catch (e) { next(e); }
 });
 
-router.get('/sobre', (req, res) => res.render('sobre', { title: 'Sobre nós · Mosaico+' }));
+router.get('/sobre', (req, res) => res.render('sobre', { title: 'Sobre nós · Mosaico+', description: 'Conheça o Mosaico+, portal de jornalismo especializado criado por estudantes de Jornalismo da Unochapecó, em Chapecó (SC).' }));
 
 module.exports = router;

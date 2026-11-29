@@ -11,6 +11,6 @@ module.exports = {
     max_memory_restart: '400M',
     time: true,
     // Escuta só dentro do servidor: ninguém de fora acessa a porta direto, só pelo Nginx (com HTTPS).
-    env: { HOST: '127.0.0.1' }
+    env: { HOST: '127.0.0.1', SITE_URL: 'https://mosaico-plus.com' }
   }]
 };

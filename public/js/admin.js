@@ -112,6 +112,18 @@
       });
     });
 
+    // Prévia de como a matéria aparece no Google.
+    var serp = $('[data-serp]');
+    if (serp) {
+      var st = $('[data-serp-title]'), sd = $('[data-serp-desc]'), ti = $('#title'), su = $('#summary');
+      var cut = function (t, n) { t = t.replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+      var upd = function () {
+        st.textContent = cut((ti.value || 'Título da matéria') + ' · Mosaico+', 62);
+        sd.textContent = cut(su.value || 'A linha fina aparece aqui, como resumo da matéria nos resultados de busca.', 160);
+      };
+      ti.addEventListener('input', upd); su.addEventListener('input', upd); upd();
+    }
+
     var form = $('[data-post-form]');
     var body = $('[data-body]');
     var dirty = false, submitting = false, timer;
