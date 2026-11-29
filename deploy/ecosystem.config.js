@@ -9,6 +9,8 @@ module.exports = {
     cwd: path.join(__dirname, '..'),
     exec_mode: 'fork',
     max_memory_restart: '400M',
-    time: true
+    time: true,
+    // Escuta só dentro do servidor: ninguém de fora acessa a porta direto, só pelo Nginx (com HTTPS).
+    env: { HOST: '127.0.0.1' }
   }]
 };

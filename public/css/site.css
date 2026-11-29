@@ -42,6 +42,13 @@ p { margin: 0; }
 .section { margin-top: clamp(72px, 9vw, 128px); }
 .section-sm { margin-top: 40px; }
 :focus-visible { outline: 3px solid var(--green-2); outline-offset: 3px; border-radius: 10px; }
+/* sem o contorno azul padrão do navegador ao clicar com o mouse ou tocar */
+:focus:not(:focus-visible) { outline: none; }
+a, button, [role="tab"], summary { -webkit-tap-highlight-color: transparent; }
+/* pétalas da flor: nunca o quadrado do navegador; no teclado a pétala focada cresce e ganha contorno */
+svg a, svg a:focus, svg a:focus-visible { outline: none; }
+.flor-grande a:focus-visible .petala { opacity: 1; transform: scale(1.1); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 6px 14px rgba(31, 26, 27, .25)); }
+.flor-grande a:focus-visible .petala > path { stroke: var(--ink); stroke-width: 6; }
 .stripe { height: 4px; background: linear-gradient(90deg, var(--wine) 50%, var(--green) 50%); }
 .ico { width: 18px; height: 18px; flex: none; }
 .tone-wine { background: var(--wine); color: var(--cream); }

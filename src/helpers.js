@@ -66,32 +66,89 @@ function readingTime(md) {
   return Math.max(1, Math.round(words / 200));
 }
 
-// Proteção contra envio de formulário por outro site (CSRF).
+// Proteção contra envio de formulário por outro site (CSRF). Só o painel usa:
+// assim, visitantes comuns não ganham uma sessão no banco a cada visita.
 function csrf(req, res, next) {
   if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
   res.locals.csrf = req.session.csrf;
   next();
 }
+
+function sameToken(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
 function checkCsrf(req, res, next) {
   const sent = (req.body && req.body._csrf) || req.get('x-csrf-token');
-  if (!sent || sent !== req.session.csrf) return res.status(403).send('Formulário expirado. Volte, recarregue a página e tente de novo.');
+  if (!sameToken(sent, req.session.csrf)) {
+    if (typeof req.discardUploads === 'function') req.discardUploads();
+    return res.status(403).send('Formulário expirado. Volte, recarregue a página e tente de novo.');
+  }
   next();
 }
 
-function requireLogin(req, res, next) {
-  if (!req.session.user) return res.redirect('/admin/entrar?next=' + encodeURIComponent(req.originalUrl));
-  next();
+// Confere no banco, a cada acesso ao painel, se a conta ainda existe, qual é o papel dela
+// e se a senha não foi trocada em outro lugar (o que encerra as sessões antigas).
+function requireLogin(pool) {
+  return async (req, res, next) => {
+    const s = req.session.user;
+    if (!s) return res.redirect('/admin/entrar?next=' + encodeURIComponent(req.originalUrl));
+    try {
+      const { rows } = await pool.query('SELECT id, name, email, role, session_version FROM users WHERE id = $1', [s.id]);
+      const u = rows[0];
+      if (!u || u.session_version !== s.v) {
+        return req.session.destroy(() => res.redirect('/admin/entrar'));
+      }
+      req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role, v: u.session_version };
+      res.locals.user = req.session.user;
+      next();
+    } catch (e) { next(e); }
+  };
 }
+
 function requireAdmin(req, res, next) {
   if (!req.session.user || req.session.user.role !== 'admin') return res.status(403).send('Só administradores podem acessar esta área.');
   next();
 }
 
+// Depois do login, só volta para páginas do próprio painel.
+function safeNext(dest) {
+  dest = String(dest || '');
+  return /^\/admin(?:[\/?#]|$)/.test(dest) && !/[\\\s]|\/\//.test(dest) ? dest : '/admin';
+}
+
+// Confere o conteúdo real do arquivo (e não só o nome ou o tipo que o navegador informou).
+function fileKind(filePath) {
+  let buf;
+  try {
+    const fd = require('fs').openSync(filePath, 'r');
+    buf = Buffer.alloc(16);
+    require('fs').readSync(fd, buf, 0, 16, 0);
+    require('fs').closeSync(fd);
+  } catch { return null; }
+  const hex = buf.toString('hex');
+  const ascii = buf.toString('latin1');
+  if (hex.startsWith('ffd8ff')) return 'image';
+  if (hex.startsWith('89504e470d0a1a0a')) return 'image';
+  if (ascii.startsWith('GIF87a') || ascii.startsWith('GIF89a')) return 'image';
+  if (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP') return 'image';
+  if (hex.startsWith('1a45dfa3')) return 'video';
+  if (['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot'].includes(ascii.slice(4, 8))) return 'video';
+  return null;
+}
+
 function cleanUrl(u) {
   u = String(u || '').trim();
   if (!u) return '';
+  if (u.length > 500) return '';
   if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
-  try { return new URL(u).toString(); } catch { return ''; }
+  try {
+    const url = new URL(u);
+    if (!/^https?:$/.test(url.protocol) || !url.hostname.includes('.')) return '';
+    return url.toString();
+  } catch { return ''; }
 }
 
-module.exports = { slugify, renderBody, inlineFiles, parseCredits, initials, videoEmbed, fmtDate, readingTime, csrf, checkCsrf, requireLogin, requireAdmin, cleanUrl };
+module.exports = { slugify, renderBody, inlineFiles, parseCredits, initials, videoEmbed, fmtDate, readingTime, csrf, checkCsrf, requireLogin, requireAdmin, safeNext, fileKind, cleanUrl };

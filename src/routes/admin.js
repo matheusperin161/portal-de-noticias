@@ -8,14 +8,24 @@ const rateLimit = require('express-rate-limit');
 
 const { pool, SOCIAL_KEYS } = require('../db');
 const { EDITORIAS, bySlug } = require('../editorias');
-const { slugify, checkCsrf, requireLogin, requireAdmin, cleanUrl, inlineFiles } = require('../helpers');
+const { renderBody, slugify, csrf, checkCsrf, requireLogin, requireAdmin, safeNext, fileKind, cleanUrl, inlineFiles } = require('../helpers');
 
 const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
 const VIDEO_TYPES = { 'video/mp4': '.mp4', 'video/webm': '.webm', 'video/quicktime': '.mov' };
 const MAX_IMAGE = 10 * 1024 * 1024;
+const MAX_PASSWORD = 128;
+// Hash usado para gastar o mesmo tempo quando o e-mail não existe (não revela quais e-mails têm conta).
+const DUMMY_HASH = bcrypt.hashSync('mosaico-senha-que-nao-existe', 12);
 
 module.exports = function adminRouter(UPLOAD_DIR) {
   const router = express.Router();
+  router.use(csrf);
+
+  // Números de matéria/usuário inválidos voltam para o painel em vez de gerar erro no banco.
+  router.param('id', (req, res, next, id) => {
+    if (!/^\d{1,9}$/.test(id)) return res.redirect('/admin');
+    next();
+  });
 
   const upload = multer({
     storage: multer.diskStorage({
@@ -25,7 +35,7 @@ module.exports = function adminRouter(UPLOAD_DIR) {
         cb(null, Date.now().toString(36) + '-' + crypto.randomBytes(6).toString('hex') + ext);
       }
     }),
-    limits: { fileSize: 200 * 1024 * 1024, files: 30 },
+    limits: { fileSize: 200 * 1024 * 1024, files: 30, fields: 400, fieldSize: 200 * 1024, parts: 450 },
     fileFilter: (req, file, cb) => {
       const isVideoField = file.fieldname === 'videos';
       const ok = isVideoField ? VIDEO_TYPES[file.mimetype] : IMAGE_TYPES[file.mimetype];
@@ -33,39 +43,71 @@ module.exports = function adminRouter(UPLOAD_DIR) {
     }
   }).fields([{ name: 'cover', maxCount: 1 }, { name: 'images', maxCount: 20 }, { name: 'videos', maxCount: 5 }]);
 
-  const removeFile = name => { if (name) fs.unlink(path.join(UPLOAD_DIR, path.basename(name)), () => {}); };
+  const removeFile = name => {
+    const base = path.basename(String(name || ''));
+    if (!base || base.startsWith('.') || !/^[\w.-]+$/.test(base)) return;
+    fs.unlink(path.join(UPLOAD_DIR, base), () => {});
+  };
+
+  // Apaga uma foto do meio do texto só se nenhuma outra matéria usar o mesmo arquivo.
+  async function removeIfUnused(name) {
+    const { rows } = await pool.query(
+      `SELECT 1 FROM posts WHERE cover = $1 OR body LIKE '%' || $2 || '%'
+       UNION ALL SELECT 1 FROM media WHERE filename = $1 LIMIT 1`, [name, '/uploads/' + name]);
+    if (!rows.length) removeFile(name);
+  }
+
+  // Depois do envio: descarta arquivos cujo conteúdo real não é foto/vídeo (ex.: página disfarçada de .jpg).
+  function verifyUploads(req, res, next) {
+    const all = [].concat(...Object.values(req.files || {}), req.file ? [req.file] : []);
+    req.discardUploads = () => all.forEach(f => removeFile(f.filename));
+    const fake = [];
+    for (const f of all) {
+      const want = f.fieldname === 'videos' ? 'video' : 'image';
+      if (fileKind(f.path) !== want) { fake.push(f.originalname); removeFile(f.filename); f.dropped = true; }
+    }
+    if (req.files) for (const k of Object.keys(req.files)) req.files[k] = req.files[k].filter(f => !f.dropped);
+    if (req.file && req.file.dropped) req.file = null;
+    req.fakeUploads = fake;
+    next();
+  }
   const flash = (req, type, text) => { req.session.flash = { type, text }; };
 
   // ---------- Entrar e sair ----------
-  const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,
+  const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true,
     message: 'Muitas tentativas de login. Espere 15 minutos e tente de novo.' });
+  // Segundo limite, por e-mail: segura quem tenta adivinhar a senha de uma conta trocando de IP.
+  const emailLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: false, legacyHeaders: false,
+    keyGenerator: req => 'email:' + String(req.body.email || '').trim().toLowerCase().slice(0, 200),
+    message: 'Muitas tentativas para este e-mail. Espere 1 hora e tente de novo.' });
 
   router.get('/entrar', (req, res) => {
     if (req.session.user) return res.redirect('/admin');
-    res.render('admin/login', { title: 'Entrar · Mosaico+', error: null, next: req.query.next || '/admin', email: '' });
+    res.render('admin/login', { title: 'Entrar · Mosaico+', error: null, next: safeNext(req.query.next), email: '' });
   });
 
-  router.post('/entrar', loginLimiter, checkCsrf, async (req, res, next) => {
-    const email = String(req.body.email || '').trim().toLowerCase();
-    const password = String(req.body.password || '');
-    const dest = String(req.body.next || '/admin');
+  router.post('/entrar', loginLimiter, checkCsrf, emailLimiter, async (req, res, next) => {
+    const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
+    const password = String(req.body.password || '').slice(0, MAX_PASSWORD);
+    const dest = safeNext(req.body.next);
     try {
       const { rows } = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
       const u = rows[0];
-      if (!u || !(await bcrypt.compare(password, u.password_hash))) {
+      const ok = await bcrypt.compare(password, u ? u.password_hash : DUMMY_HASH);
+      if (!u || !ok) {
         return res.status(401).render('admin/login', { title: 'Entrar · Mosaico+', error: 'E-mail ou senha incorretos.', next: dest, email });
       }
       req.session.regenerate(err => {
         if (err) return next(err);
-        req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
-        res.redirect(dest.startsWith('/admin') ? dest : '/admin');
+        req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role, v: u.session_version };
+        res.redirect(dest);
       });
     } catch (e) { next(e); }
   });
 
   router.post('/sair', checkCsrf, (req, res) => req.session.destroy(() => res.redirect('/')));
 
-  router.use(requireLogin);
+  router.use(requireLogin(pool));
 
   // ---------- Painel ----------
   router.get('/', async (req, res, next) => {
@@ -95,7 +137,7 @@ module.exports = function adminRouter(UPLOAD_DIR) {
 
   function readPost(body) {
     return {
-      title: String(body.title || '').trim().slice(0, 200),
+      title: String(body.title || '').replace(/\s+/g, ' ').trim().slice(0, 200),
       summary: String(body.summary || '').trim().slice(0, 400),
       body: String(body.body || '').slice(0, 100000),
       editoria: bySlug(body.editoria) ? body.editoria : '',
@@ -146,6 +188,7 @@ module.exports = function adminRouter(UPLOAD_DIR) {
     if (!data.editoria) errors.push('Escolha a editoria.');
     const bad = oversizeImages(files);
     if (bad.length) errors.push('Estas fotos passam de 10 MB e não foram salvas: ' + bad.join(', ') + '.');
+    if (req.fakeUploads && req.fakeUploads.length) errors.push('Estes arquivos não são fotos ou vídeos de verdade e foram descartados: ' + req.fakeUploads.join(', ') + '.');
     if (req.body.video_url && !data.video_url) errors.push('O link do vídeo não é válido.');
 
     if (!data.title || !data.editoria) {
@@ -185,7 +228,8 @@ module.exports = function adminRouter(UPLOAD_DIR) {
           } else {
             const caption = String(req.body['caption_' + m.id] || '').slice(0, 300);
             const position = parseInt(req.body['position_' + m.id], 10);
-            await client.query('UPDATE media SET caption = $1, position = COALESCE($2, position) WHERE id = $3', [caption, Number.isFinite(position) ? position : null, m.id]);
+            const pos = Number.isFinite(position) ? Math.max(-9999, Math.min(9999, position)) : null;
+            await client.query('UPDATE media SET caption = $1, position = COALESCE($2, position) WHERE id = $3', [caption, pos, m.id]);
           }
         }
       } else {
@@ -219,17 +263,28 @@ module.exports = function adminRouter(UPLOAD_DIR) {
     fileFilter: (req, file, cb) => cb(null, !!IMAGE_TYPES[file.mimetype])
   }).single('image');
 
-  router.post('/imagem-no-texto', (req, res) => {
+  router.post('/imagem-no-texto', (req, res, next) => {
+    // O token vem no cabeçalho: confere antes de aceitar qualquer arquivo.
+    const sent = req.get('x-csrf-token') || '';
+    const ok = typeof req.session.csrf === 'string' && sent.length === req.session.csrf.length &&
+      crypto.timingSafeEqual(Buffer.from(sent), Buffer.from(req.session.csrf));
+    if (!ok) return res.status(403).json({ error: 'Sessão expirada. Recarregue a página.' });
     inlineUpload(req, res, err => {
       if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'A foto passa de 10 MB.' : 'Não foi possível enviar a foto.' });
-      if (req.get('x-csrf-token') !== req.session.csrf) { if (req.file) removeFile(req.file.filename); return res.status(403).json({ error: 'Sessão expirada. Recarregue a página.' }); }
-      if (!req.file) return res.status(400).json({ error: 'Escolha uma foto JPG, PNG, WEBP ou GIF.' });
-      res.json({ url: '/uploads/' + req.file.filename });
+      verifyUploads(req, res, () => {
+        if (!req.file) return res.status(400).json({ error: 'Escolha uma foto JPG, PNG, WEBP ou GIF.' });
+        res.json({ url: '/uploads/' + req.file.filename });
+      });
     });
   });
 
-  router.post('/materias', upload, checkCsrf, (req, res, next) => savePost(req, res, next, null).catch(next));
-  router.post('/materias/:id', upload, checkCsrf, (req, res, next) => savePost(req, res, next, parseInt(req.params.id, 10)).catch(next));
+  // Pré-visualização do texto no editor, com a mesma limpeza de segurança da página pública.
+  router.post('/previa', express.json({ limit: '300kb' }), checkCsrf, (req, res) => {
+    res.json({ html: renderBody(String((req.body && req.body.body) || '').slice(0, 100000)) });
+  });
+
+  router.post('/materias', upload, verifyUploads, checkCsrf, (req, res, next) => savePost(req, res, next, null).catch(next));
+  router.post('/materias/:id', upload, verifyUploads, checkCsrf, (req, res, next) => savePost(req, res, next, parseInt(req.params.id, 10)).catch(next));
 
   router.post('/materias/:id/excluir', checkCsrf, async (req, res, next) => {
     try {
@@ -238,7 +293,7 @@ module.exports = function adminRouter(UPLOAD_DIR) {
       if (rows[0]) {
         removeFile(rows[0].cover);
         media.forEach(m => removeFile(m.filename));
-        inlineFiles(rows[0].body).forEach(removeFile);
+        for (const f of new Set(inlineFiles(rows[0].body))) await removeIfUnused(f);
       }
       flash(req, 'ok', 'Matéria excluída.');
       res.redirect('/admin');
@@ -251,7 +306,7 @@ module.exports = function adminRouter(UPLOAD_DIR) {
   router.post('/configuracoes', checkCsrf, async (req, res, next) => {
     try {
       for (const k of SOCIAL_KEYS) {
-        await pool.query('UPDATE settings SET value = $1 WHERE key = $2', [cleanUrl(req.body['social_' + k]), 'social_' + k]);
+        await pool.query('UPDATE settings SET value = $1 WHERE key = $2', [cleanUrl(String(req.body['social_' + k] || '')), 'social_' + k]);
       }
       await pool.query("UPDATE settings SET value = $1 WHERE key = 'about'", [String(req.body.about || '').slice(0, 5000)]);
       flash(req, 'ok', 'Redes sociais e textos salvos.');
@@ -273,7 +328,7 @@ module.exports = function adminRouter(UPLOAD_DIR) {
     const password = String(req.body.password || '');
     const role = req.body.role === 'admin' ? 'admin' : 'editor';
     try {
-      if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || password.length < 8) {
+      if (!name || email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || password.length < 8 || password.length > MAX_PASSWORD) {
         const { rows: users } = await pool.query('SELECT id, name, email, role, created_at FROM users ORDER BY created_at');
         return res.status(400).render('admin/users', { title: 'Usuários · Mosaico+', users, error: 'Preencha nome, um e-mail válido e uma senha com pelo menos 8 caracteres.' });
       }
@@ -304,8 +359,11 @@ module.exports = function adminRouter(UPLOAD_DIR) {
         return res.status(400).render('admin/password', { title: 'Minha senha · Mosaico+', error: 'A senha atual não confere.' });
       }
       const nova = String(req.body.password || '');
-      if (nova.length < 8) return res.status(400).render('admin/password', { title: 'Minha senha · Mosaico+', error: 'A nova senha precisa ter pelo menos 8 caracteres.' });
-      await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [await bcrypt.hash(nova, 12), req.session.user.id]);
+      if (nova.length < 8 || nova.length > MAX_PASSWORD) return res.status(400).render('admin/password', { title: 'Minha senha · Mosaico+', error: 'A nova senha precisa ter entre 8 e 128 caracteres.' });
+      if (nova !== String(req.body.confirm ?? nova)) return res.status(400).render('admin/password', { title: 'Minha senha · Mosaico+', error: 'A confirmação não é igual à nova senha.' });
+      // Trocar a senha encerra as sessões abertas em outros aparelhos.
+      const { rows: up } = await pool.query('UPDATE users SET password_hash = $1, session_version = session_version + 1 WHERE id = $2 RETURNING session_version', [await bcrypt.hash(nova, 12), req.session.user.id]);
+      req.session.user.v = up[0].session_version;
       flash(req, 'ok', 'Senha alterada.');
       res.redirect('/admin');
     } catch (e) { next(e); }
