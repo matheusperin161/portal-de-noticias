@@ -11,6 +11,7 @@ const helmet = require('helmet');
 
 const { pool, migrate, getSettings } = require('./db');
 const { EDITORIAS, icon } = require('./editorias');
+const { NETWORKS, socialIcon } = require('./social');
 const { fmtDate, initials } = require('./helpers');
 
 const app = express();
@@ -42,7 +43,7 @@ app.use(helmet({
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       imgSrc: ["'self'", 'data:', 'blob:'],
       mediaSrc: ["'self'", 'blob:'],
-      frameSrc: ['https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
+      frameSrc: require('./embeds').HOSTS.map(h => 'https://' + h),
       formAction: ["'self'"],
       upgradeInsecureRequests: PROD ? [] : null
     }
@@ -79,6 +80,10 @@ app.use(async (req, res, next) => {
     res.locals.settings = await getSettings();
   } catch (e) { return next(e); }
   res.locals.EDITORIAS = EDITORIAS;
+  // Só as redes que têm link cadastrado aparecem no site.
+  res.locals.socials = NETWORKS.filter(n => res.locals.settings['social_' + n.key])
+    .map(n => ({ ...n, url: res.locals.settings['social_' + n.key] }));
+  res.locals.socialIcon = socialIcon;
   res.locals.icon = icon;
   res.locals.fmtDate = fmtDate;
   res.locals.initials = initials;

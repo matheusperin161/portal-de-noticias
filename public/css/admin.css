@@ -300,3 +300,31 @@ kbd { font: 12px 'Poppins', Arial, sans-serif; background: var(--bg); border: 1p
 .toggle-text small, .ed-chip { font-weight: 400; }
 .ed-opt input:checked + .ed-chip { font-weight: 500; }
 .ed-opt, .toggle, .del-toggle { position: relative; }
+
+.soc-label { display: flex; align-items: center; gap: 10px; }
+.soc-chip { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; flex: none; }
+.soc-chip .soc-ico { width: 15px; height: 15px; }
+
+.toolbar .tool-photo.alt { background: var(--wine); }
+.toolbar .tool-photo.alt:hover { background: var(--wine-2); }
+.media-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.media-tools .hint { flex: 1 1 320px; }
+.pick-carousel { position: relative; display: inline-flex; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--wine); }
+.pick-carousel input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pick-carousel span { padding: 6px 12px; border-radius: 999px; border: 1px solid #EBCFD4; transition: background .2s, color .2s; }
+.pick-carousel input:checked + span { background: var(--wine); border-color: var(--wine); color: #fff; }
+.pick-carousel input:focus-visible + span { outline: 3px solid var(--green-2); outline-offset: 2px; }
+.writer-preview .carousel { margin-inline: 0; }
+.writer-preview .carousel-slide figcaption, .writer-preview .carousel-bar { margin-inline: 0; }
+
+.toolbar .tool-embed { background: var(--ink); color: #fff; padding: 0 14px; margin-left: 4px; }
+.toolbar .tool-embed:hover { background: #3A3234; }
+.toolbar .tool-embed svg { width: 16px; height: 16px; }
+.embed-dialog { position: fixed; inset: 0; z-index: 60; background: rgba(31, 26, 27, .45); display: grid; place-items: center; padding: 20px; animation: fade .2s ease both; }
+.embed-dialog[hidden] { display: none; }
+.embed-box { width: min(100%, 560px); background: var(--paper); border-radius: 24px; padding: 28px; display: grid; gap: 12px; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .5); animation: pop .3s var(--ease) both; }
+.embed-box h2 { font-size: 22px; }
+.embed-box textarea { font-size: 15px !important; }
+.embed-sites { font-size: 12.5px; color: var(--faint); margin: 0; line-height: 1.6; }
+.embed-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.writer-preview .embed { margin-inline: 0; }

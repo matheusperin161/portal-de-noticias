@@ -1,6 +1,82 @@
 // Animações do portal Mosaico+. Tudo em JavaScript puro, sem bibliotecas.
 (function () {
   'use strict';
+  // Carrossel de fotos no meio da matéria: arrasta com o dedo (ou rolagem lateral),
+  // setas, bolinhas, contador e teclado (← →).
+  function setupCarousels(root) {
+    (root || document).querySelectorAll('.carousel').forEach(function (c) {
+      if (c.getAttribute('data-ready')) return;
+      c.setAttribute('data-ready', '1');
+      var track = c.querySelector('.carousel-track');
+      var slides = Array.prototype.slice.call(track.children);
+      if (!slides.length) return;
+      c.setAttribute('role', 'region');
+      c.setAttribute('aria-roledescription', 'carrossel');
+      c.setAttribute('aria-label', 'Carrossel de ' + slides.length + ' fotos');
+      track.setAttribute('tabindex', '0');
+      slides.forEach(function (sl, i) {
+        sl.setAttribute('role', 'group');
+        sl.setAttribute('aria-roledescription', 'foto');
+        sl.setAttribute('aria-label', (i + 1) + ' de ' + slides.length);
+      });
+      if (slides.length < 2) { c.classList.add('single'); return; }
+      function mk(tag, cls, html, label) {
+        var el = document.createElement(tag); el.className = cls;
+        if (html) el.innerHTML = html;
+        if (label) el.setAttribute('aria-label', label);
+        if (tag === 'button') el.type = 'button';
+        return el;
+      }
+      var prev = mk('button', 'carousel-btn prev', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>', 'Foto anterior');
+      var next = mk('button', 'carousel-btn next', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>', 'Próxima foto');
+      var bar = mk('div', 'carousel-bar');
+      var dots = mk('div', 'carousel-dots');
+      var counter = mk('span', 'carousel-count');
+      counter.setAttribute('aria-live', 'polite');
+      slides.forEach(function (sl, i) {
+        var d = mk('button', 'carousel-dot', '', 'Ir para a foto ' + (i + 1));
+        d.addEventListener('click', function () { go(i); });
+        dots.appendChild(d);
+      });
+      bar.appendChild(dots);
+      bar.appendChild(counter);
+      c.appendChild(prev);
+      c.appendChild(next);
+      c.appendChild(bar);
+      var current = 0;
+      function go(i) {
+        i = Math.max(0, Math.min(slides.length - 1, i));
+        track.scrollTo({ left: slides[i].offsetLeft - track.offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+      }
+      function placeArrows() {
+        var img = slides[0].querySelector('img');
+        if (img && img.offsetHeight) { var top = (img.offsetHeight / 2 - 24) + 'px'; prev.style.top = top; next.style.top = top; }
+      }
+      slides.forEach(function (sl) { var im = sl.querySelector('img'); if (im) im.addEventListener('load', placeArrows); });
+      function update() {
+        placeArrows();
+        var x = track.scrollLeft, best = 0, dist = Infinity;
+        slides.forEach(function (sl, i) { var d = Math.abs(sl.offsetLeft - track.offsetLeft - x); if (d < dist) { dist = d; best = i; } });
+        current = best;
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        Array.prototype.forEach.call(dots.children, function (d, i) { d.setAttribute('aria-current', i === current ? 'true' : 'false'); });
+        prev.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+      }
+      prev.addEventListener('click', function () { go(current - 1); });
+      next.addEventListener('click', function () { go(current + 1); });
+      track.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
+      });
+      var t;
+      track.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(update, 60); }, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    });
+  }
+  window.MosaicoCarousel = setupCarousels;
+
   var root = document.documentElement;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.classList.add('js');
@@ -10,6 +86,7 @@
   }
 
   ready(function () {
+    setupCarousels(document);
     // 1. Títulos que sobem palavra por palavra.
     document.querySelectorAll('[data-split]').forEach(function (el) {
       if (reduce) return;
@@ -124,8 +201,8 @@
     // 6. Galeria com tela cheia (lightbox), com setas do teclado.
     var lb = document.querySelector('[data-lightbox]');
     if (lb) {
-      // Fotos no meio do texto também abrem em tela cheia.
-      document.querySelectorAll('.inline-fig img').forEach(function (im) {
+      // Fotos no meio do texto (soltas ou no carrossel) também abrem em tela cheia.
+      document.querySelectorAll('.inline-fig img, .carousel-slide img').forEach(function (im) {
         im.setAttribute('data-zoom-src', im.getAttribute('src'));
         var fc = im.parentNode.querySelector('figcaption');
         im.setAttribute('data-caption', fc ? Array.prototype.map.call(fc.children, function (c) { return c.textContent.trim(); }).join(' · ') : '');

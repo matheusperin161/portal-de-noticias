@@ -17,8 +17,10 @@
       <p class="flower-label" data-flower-label aria-live="polite">Passe o mouse nas pétalas</p>
     </div>
   </section>
+  <% if (socials.length) { %>
   <section class="wrap section">
     <div class="about-card single"><%- include('partials/social', { variant: 'dark' }) %></div>
   </section>
+  <% } %>
 </main>
 <%- include('partials/footer') %>

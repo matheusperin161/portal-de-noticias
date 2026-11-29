@@ -163,6 +163,26 @@
       // ---------- Fotos no meio do texto ----------
       var caret = body.value.length;
       ['keyup', 'click', 'select', 'blur', 'input'].forEach(function (ev) { body.addEventListener(ev, function () { caret = body.selectionStart; }); });
+      function insertBlock(md, selectFrom, selectLen) {
+        var v = body.value, at = Math.min(caret, v.length);
+        var eol = v.indexOf('\n', at);
+        at = eol === -1 ? v.length : eol;
+        var before = v.slice(0, at), after = v.slice(at);
+        var pre = before && !/\n\n$/.test(before) ? (/\n$/.test(before) ? '\n' : '\n\n') : '';
+        var post = after && !/^\n\n/.test(after) ? (/^\n/.test(after) ? '\n' : '\n\n') : '';
+        body.focus();
+        body.setSelectionRange(at, at);
+        if (!document.execCommand || !document.execCommand('insertText', false, pre + md + post)) body.value = before + pre + md + post + after;
+        var start = at + pre.length + (selectFrom || 0);
+        body.setSelectionRange(start, start + (selectLen || 0));
+        caret = at + pre.length + md.length;
+        changed();
+      }
+      function carouselMd(items) {
+        return ':::carrossel\n' + items.map(function (it) {
+          return '![' + (it.cap || 'Legenda da foto') + '](' + it.src + ' "Foto: nome do fotógrafo")';
+        }).join('\n') + '\n:::';
+      }
       function insertImage(url, caption) {
         var v = body.value, at = Math.min(caret, v.length);
         // A foto nunca corta uma frase: entra no fim do parágrafo onde está o cursor.
@@ -200,6 +220,104 @@
         xhr.addEventListener('error', function () { if (photoBtn) photoBtn.disabled = false; say('Sem conexão. Tente de novo.', true); });
         xhr.send(fd);
       }
+      // Envia uma foto e devolve o endereço dela (Promise).
+      function sendImage(file, label) {
+        return new Promise(function (resolve, reject) {
+          if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return reject(new Error(file.name + ' não é uma foto JPG, PNG, WEBP ou GIF.'));
+          if (file.size > 10 * 1048576) return reject(new Error(file.name + ' passa de 10 MB.'));
+          var fd = new FormData();
+          fd.append('image', file);
+          var xhr = new XMLHttpRequest();
+          xhr.open('POST', '/admin/imagem-no-texto');
+          xhr.setRequestHeader('x-csrf-token', csrf);
+          xhr.upload.addEventListener('progress', function (ev) { if (ev.lengthComputable) say(label + Math.round(ev.loaded / ev.total * 100) + '%'); });
+          xhr.addEventListener('load', function () {
+            var res = {}; try { res = JSON.parse(xhr.responseText); } catch (e) {}
+            if (xhr.status === 200 && res.url) resolve(res.url); else reject(new Error(res.error || 'Não foi possível enviar ' + file.name + '.'));
+          });
+          xhr.addEventListener('error', function () { reject(new Error('Sem conexão. Tente de novo.')); });
+          xhr.send(fd);
+        });
+      }
+      // Carrossel: escolhe várias fotos, envia uma por uma e monta o bloco no texto.
+      var carBtn = $('[data-carousel-photo]');
+      var carInput = $('[data-carousel-input]');
+      if (carBtn && carInput) {
+        carBtn.addEventListener('click', function () { caret = body.selectionStart; carInput.click(); });
+        carInput.addEventListener('change', function () {
+          var files = Array.prototype.slice.call(carInput.files).slice(0, 30);
+          carInput.value = '';
+          if (files.length < 2) { say('Escolha duas ou mais fotos para o carrossel. Para uma foto só, use Foto no texto.', true); return; }
+          carBtn.disabled = true;
+          var urls = [], errs = [], i = 0;
+          (function nextFile() {
+            if (i >= files.length) {
+              carBtn.disabled = false;
+              if (urls.length) {
+                insertBlock(carouselMd(urls.map(function (u) { return { src: u }; })), 14, 15);
+                say('Carrossel com ' + urls.length + ' fotos colocado no texto. Troque as legendas e os créditos.' + (errs.length ? ' ' + errs.join(' ') : ''), !!errs.length);
+              } else say(errs.join(' ') || 'Nenhuma foto enviada.', true);
+              return;
+            }
+            var f = files[i++];
+            sendImage(f, 'Enviando foto ' + i + ' de ' + files.length + '… ').then(function (u) { urls.push(u); }, function (e) { errs.push(e.message); }).then(nextFile);
+          })();
+        });
+      }
+      var pickBtn = $('[data-build-carousel]');
+      var picks = $$('[data-carousel-pick]');
+      if (pickBtn) {
+        var chosen = [];
+        picks.forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            chosen = chosen.filter(function (x) { return x !== cb; });
+            if (cb.checked) chosen.push(cb);
+            pickBtn.disabled = chosen.length < 2;
+            pickBtn.textContent = chosen.length >= 2 ? 'Montar carrossel com ' + chosen.length + ' fotos' : 'Montar carrossel no texto';
+          });
+        });
+        pickBtn.addEventListener('click', function () {
+          insertBlock(carouselMd(chosen.map(function (cb) { return { src: cb.getAttribute('data-src'), cap: cb.getAttribute('data-cap') }; })), 14, 0);
+          chosen.forEach(function (cb) { cb.checked = false; });
+          chosen = [];
+          pickBtn.disabled = true;
+          pickBtn.textContent = 'Montar carrossel no texto';
+          say('Carrossel colocado no texto, no fim do parágrafo onde estava o cursor.');
+          body.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+      // Incorporar post, vídeo, áudio ou infográfico de outro site.
+      var embedBtn = $('[data-embed]');
+      var dlg = $('[data-embed-dialog]');
+      if (embedBtn && dlg) {
+        var eInput = $('[data-embed-input]', dlg), eErr = $('[data-embed-error]', dlg), eOk = $('[data-embed-ok]', dlg);
+        function closeDlg() { dlg.hidden = true; eErr.hidden = true; eInput.value = ''; body.focus(); }
+        embedBtn.addEventListener('click', function () { caret = body.selectionStart; dlg.hidden = false; eInput.focus(); });
+        $('[data-embed-cancel]', dlg).addEventListener('click', closeDlg);
+        dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDlg(); });
+        dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDlg(); });
+        eOk.addEventListener('click', function () {
+          var code = eInput.value.trim().replace(/\s*\n\s*/g, ' ');
+          if (!code) { eInput.focus(); return; }
+          eOk.disabled = true;
+          // O servidor confere se o site é aceito (a mesma regra da página pública).
+          fetch('/admin/previa', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ body: code }) })
+            .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+            .then(function (d) {
+              eOk.disabled = false;
+              if (!/<iframe/.test(d.html || '')) {
+                eErr.textContent = 'Esse link não é de um site aceito para incorporar, ou não é o link de um post/vídeo/gráfico. Confira se copiou o link do conteúdo (e não do perfil).';
+                eErr.hidden = false;
+                return;
+              }
+              insertBlock(code, 0, 0);
+              closeDlg();
+              say('Conteúdo incorporado. Clique em Pré-visualizar para ver como fica.');
+            })
+            .catch(function () { eOk.disabled = false; eErr.textContent = 'Sem conexão. Tente de novo.'; eErr.hidden = false; });
+        });
+      }
+
       var photoBtn = $('[data-inline-photo]');
       var photoInput = $('[data-inline-input]');
       if (photoBtn && photoInput) {
@@ -262,6 +380,7 @@
             .then(function (d) {
               // O HTML vem do servidor já limpo pela mesma regra de segurança da página pública.
               previewPane.innerHTML = d.html || '<p class="muted">Nada escrito ainda.</p>';
+              if (window.MosaicoCarousel) window.MosaicoCarousel(previewPane);
             })
             .catch(function () { previewPane.textContent = 'Não foi possível montar a pré-visualização. Verifique a conexão.'; });
         });

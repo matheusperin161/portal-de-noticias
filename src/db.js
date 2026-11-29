@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 `;
 
-const SOCIAL_KEYS = ['instagram', 'tiktok', 'facebook', 'spotify', 'x', 'youtube'];
+const SOCIAL_KEYS = require('./social').NETWORKS.map(n => n.key);
 
 async function migrate() {
   await pool.query(SCHEMA);

@@ -189,7 +189,7 @@ module.exports = function adminRouter(UPLOAD_DIR) {
     const bad = oversizeImages(files);
     if (bad.length) errors.push('Estas fotos passam de 10 MB e não foram salvas: ' + bad.join(', ') + '.');
     if (req.fakeUploads && req.fakeUploads.length) errors.push('Estes arquivos não são fotos ou vídeos de verdade e foram descartados: ' + req.fakeUploads.join(', ') + '.');
-    if (req.body.video_url && !data.video_url) errors.push('O link do vídeo não é válido.');
+    if (req.body.video_url && !(data.video_url && require('../embeds').fromUrl(data.video_url))) errors.push('Esse link de vídeo/conteúdo não é de um site aceito para incorporar e não vai aparecer na matéria.');
 
     if (!data.title || !data.editoria) {
       for (const list of Object.values(files)) list.forEach(f => removeFile(f.filename));
@@ -301,7 +301,7 @@ module.exports = function adminRouter(UPLOAD_DIR) {
   });
 
   // ---------- Redes sociais e "Sobre nós" ----------
-  router.get('/configuracoes', (req, res) => res.render('admin/settings', { title: 'Redes e textos · Mosaico+', SOCIAL_KEYS }));
+  router.get('/configuracoes', (req, res) => res.render('admin/settings', { title: 'Redes e textos · Mosaico+', SOCIAL_KEYS, NETWORKS: require('../social').NETWORKS }));
 
   router.post('/configuracoes', checkCsrf, async (req, res, next) => {
     try {

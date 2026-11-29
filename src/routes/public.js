@@ -1,7 +1,8 @@
 const express = require('express');
 const { pool } = require('../db');
 const { bySlug } = require('../editorias');
-const { renderBody, videoEmbed, readingTime, parseCredits } = require('../helpers');
+const { renderBody, readingTime, parseCredits } = require('../helpers');
+const { fromUrl, embedHtml } = require('../embeds');
 
 const router = express.Router();
 const LIST = `SELECT p.id, p.slug, p.title, p.summary, p.editoria, p.format, p.cover, p.featured, p.published_at,
@@ -42,7 +43,7 @@ router.get('/materia/:slug', async (req, res, next) => {
       description: post.summary,
       post, ed: bySlug(post.editoria),
       bodyHtml: renderBody(post.body),
-      embed: videoEmbed(post.video_url),
+      embed: post.video_url && fromUrl(post.video_url) ? embedHtml(fromUrl(post.video_url)) : null,
       images: media.filter(m => m.kind === 'image'),
       videos: media.filter(m => m.kind === 'video'),
       minutes: readingTime(post.body),

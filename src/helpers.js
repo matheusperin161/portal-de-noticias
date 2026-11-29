@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { marked } = require('marked');
 const sanitizeHtml = require('sanitize-html');
+const embeds = require('./embeds');
 
 function slugify(text) {
   return String(text)
@@ -20,16 +21,55 @@ renderer.image = function ({ href, title, text }) {
   return '<figure class="inline-fig"><img src="' + esc(href) + '" alt="' + esc(text) + '" loading="lazy">' + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>';
 };
 
+// Carrossel no meio do texto:
+// :::carrossel
+// ![Legenda 1](/uploads/a.jpg "Foto: Nome")
+// ![Legenda 2](/uploads/b.jpg "Foto: Nome")
+// :::
+const CAROUSEL_BLOCK = /^:::\s*carrossel[^\n]*\n([\s\S]*?)\n:::[ \t]*$/gim;
+const IMG_MD = /!\[([^\]]*)\]\(\s*(\/uploads\/[\w.-]+)(?:\s+"([^"]*)")?\s*\)/g;
+
+function carouselHtml(inner) {
+  const slides = [...inner.matchAll(IMG_MD)].slice(0, 30).map(m => {
+    const cap = [m[1] ? '<span>' + esc(m[1]) + '</span>' : '', m[3] ? '<small>' + esc(m[3]) + '</small>' : ''].join('');
+    return '<figure class="carousel-slide"><img src="' + esc(m[2]) + '" alt="' + esc(m[1]) + '" loading="lazy">' + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>';
+  });
+  if (!slides.length) return '';
+  return '<div class="carousel"><div class="carousel-track">' + slides.join('') + '</div></div>';
+}
+
 function renderBody(md) {
-  let html = marked.parse(md || '', { breaks: true, renderer });
+  const carousels = [];
+  let src = String(md || '').replace(/\r\n/g, '\n').replace(CAROUSEL_BLOCK, (all, inner) => {
+    carousels.push(carouselHtml(inner));
+    return '\n\nMOSAICOCARROSSEL' + (carousels.length - 1) + 'FIM\n\n';
+  });
+  // Link sozinho num parágrafo (ou código de incorporação) de um site aceito vira o conteúdo funcionando.
+  src = src.split(/\n{2,}/).map(block => {
+    const e = embeds.parseEmbed(block);
+    if (!e) return block;
+    carousels.push(embeds.embedHtml(e));
+    return 'MOSAICOCARROSSEL' + (carousels.length - 1) + 'FIM';
+  }).join('\n\n');
+  let html = marked.parse(src, { breaks: true, renderer });
   // Uma imagem sozinha no parágrafo vira um bloco de foto, fora do <p>.
   html = html.replace(/<p>\s*(<figure class="inline-fig">[\s\S]*?<\/figure>)\s*<\/p>/g, '$1');
+  html = html.replace(/(?:<p>\s*)?MOSAICOCARROSSEL(\d+)FIM(?:\s*<\/p>)?/g, (all, i) => carousels[Number(i)] || '');
   return sanitizeHtml(html, {
-    allowedTags: ['p', 'br', 'strong', 'em', 'b', 'i', 'a', 'ul', 'ol', 'li', 'h2', 'h3', 'blockquote', 'hr', 'code', 'figure', 'figcaption', 'img', 'span', 'small'],
-    allowedAttributes: { a: ['href', 'title'], img: ['src', 'alt', 'loading'], figure: ['class'] },
-    allowedClasses: { figure: ['inline-fig'] },
+    allowedTags: ['p', 'br', 'strong', 'em', 'b', 'i', 'a', 'ul', 'ol', 'li', 'h2', 'h3', 'blockquote', 'hr', 'code', 'figure', 'figcaption', 'img', 'span', 'small', 'div', 'iframe'],
+    allowedAttributes: {
+      a: ['href', 'title'], img: ['src', 'alt', 'loading'], figure: ['class'], div: ['class'],
+      iframe: ['src', 'title', 'loading', 'allow', 'allowfullscreen', 'referrerpolicy']
+    },
+    allowedClasses: {
+      figure: ['inline-fig', 'carousel-slide', 'embed', 'embed-video', 'embed-vertical', 'embed-social', 'embed-audio', 'embed-graphic', 'embed-ratio', ...embeds.HEIGHT_CLASSES],
+      div: ['carousel', 'carousel-track']
+    },
+    allowedIframeHostnames: embeds.HOSTS,
+    allowIframeRelativeUrls: false,
     allowedSchemes: ['http', 'https', 'mailto'],
-    exclusiveFilter: frame => frame.tag === 'img' && !UPLOAD_SRC.test(frame.attribs.src || ''),
+    exclusiveFilter: frame => (frame.tag === 'img' && !UPLOAD_SRC.test(frame.attribs.src || '')) ||
+      (frame.tag === 'iframe' && !/^https:\/\//.test(frame.attribs.src || '')),
     transformTags: { a: sanitizeHtml.simpleTransform('a', { target: '_blank', rel: 'noopener noreferrer' }) }
   });
 }
