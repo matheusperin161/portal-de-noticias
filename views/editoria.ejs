@@ -7,7 +7,8 @@
     <p data-reveal><%= ed.desc %></p>
   </section>
   <% if (posts.length) { %>
-    <div class="grid"><% posts.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+    <div class="grid" data-list><% posts.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+    <%- include('partials/more', { moreEd: ed.slug }) %>
   <% } else { %>
     <div class="empty" data-reveal><p>As primeiras matérias de <%= ed.name %> estão em produção.</p><a class="btn outline" href="/">Voltar para a capa</a></div>
   <% } %>

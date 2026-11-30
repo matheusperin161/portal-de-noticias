@@ -11,7 +11,8 @@
     <button type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
   </form>
   <% if (posts.length) { %>
-    <div class="grid section-sm"><% posts.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+    <div class="grid section-sm" data-list><% posts.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+    <%- include('partials/more') %>
   <% } else if (q) { %>
     <div class="empty section-sm"><p>Nada encontrado. Tente outra palavra ou navegue pelas editorias.</p></div>
   <% } %>

@@ -235,31 +235,74 @@
       if (shots.length < 2) lb.querySelectorAll('.lb-nav').forEach(function (b) { b.hidden = true; });
     }
 
-    // 7. Abas das editorias na capa: filtram as matérias com uma transição suave.
-    var tabs = document.querySelector('[data-tabs]');
-    var tabGrid = document.querySelector('[data-tab-grid]');
-    if (tabs && tabGrid) {
-      var tabEmpty = document.querySelector('[data-tab-empty]');
-      var tabLink = document.querySelector('[data-tab-link]');
-      var cards = Array.prototype.slice.call(tabGrid.querySelectorAll('.card'));
-      tabs.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-tab]');
-        if (!b) return;
-        var ed = b.getAttribute('data-tab');
-        tabs.querySelectorAll('[data-tab]').forEach(function (t) { t.setAttribute('aria-selected', String(t === b)); });
-        b.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
-        tabGrid.classList.add('switching');
-        setTimeout(function () {
-          var shown = 0;
-          cards.forEach(function (c) {
-            var on = ed === 'todas' || c.getAttribute('data-ed') === ed;
-            c.hidden = !on;
-            if (on) { c.classList.add('in'); shown++; }
-          });
-          if (tabEmpty) { tabEmpty.hidden = shown > 0; if (tabLink) tabLink.href = '/editoria/' + ed; }
-          tabGrid.classList.remove('switching');
-        }, reduce ? 0 : 180);
-      });
+    // 7. Lista de matérias: carrega de 20 em 20 sem recarregar a página. Abas da capa buscam no servidor.
+    var list = document.querySelector('[data-list]');
+    if (list) {
+      var busy = false, autoLoads = 0;
+      var listCtl = { ed: '', q: '', next: null };
+      var moreBox = document.querySelector('[data-load-more]');
+      var moreBtn = moreBox && moreBox.querySelector('[data-more-btn]');
+      var moreStatus = moreBox && moreBox.querySelector('[data-more-status]');
+      if (moreBtn) { listCtl.ed = moreBtn.getAttribute('data-ed') || ''; listCtl.q = moreBtn.getAttribute('data-q') || ''; listCtl.next = moreBtn.getAttribute('data-next'); }
+      // Se a página não tinha botão (menos de 20 matérias), cria um escondido para as abas usarem.
+      if (!moreBox) {
+        moreBox = document.createElement('div'); moreBox.className = 'load-more'; moreBox.hidden = true;
+        moreBox.innerHTML = '<a class="btn outline" href="#" data-more-btn>Carregar mais matérias</a><p class="load-status muted" data-more-status aria-live="polite"></p>';
+        (document.querySelector('[data-tab-empty]') || list).after(moreBox);
+        moreBtn = moreBox.querySelector('[data-more-btn]'); moreStatus = moreBox.querySelector('[data-more-status]');
+      }
+      function setNext(n) {
+        listCtl.next = n;
+        moreBox.hidden = !n;
+        if (n) moreBtn.href = '?' + (listCtl.q ? 'q=' + encodeURIComponent(listCtl.q) + '&' : '') + 'antes=' + encodeURIComponent(n);
+      }
+      function fetchPage(replace) {
+        if (busy) return Promise.resolve();
+        busy = true;
+        moreBtn.classList.add('loading');
+        moreBtn.textContent = 'Carregando…';
+        var url = '/mais?' + [listCtl.ed ? 'ed=' + encodeURIComponent(listCtl.ed) : '', listCtl.q ? 'q=' + encodeURIComponent(listCtl.q) : '', !replace && listCtl.next ? 'antes=' + encodeURIComponent(listCtl.next) : ''].filter(Boolean).join('&');
+        return fetch(url, { headers: { 'Accept': 'application/json' } })
+          .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+          .then(function (d) {
+            var tmp = document.createElement('div');
+            tmp.innerHTML = d.html;
+            var cards = Array.prototype.slice.call(tmp.children);
+            if (replace) list.textContent = '';
+            cards.forEach(function (c, i) {
+              c.style.setProperty('--d', (i % 3) * 0.06 + 's');
+              list.appendChild(c);
+              requestAnimationFrame(function () { requestAnimationFrame(function () { c.classList.add('in'); }); });
+            });
+            setNext(d.next);
+            moreStatus.textContent = cards.length ? (replace ? '' : cards.length + ' matérias carregadas.') : '';
+            var empty = document.querySelector('[data-tab-empty]');
+            if (empty) empty.hidden = list.children.length > 0;
+          })
+          .catch(function () { moreStatus.textContent = 'Não foi possível carregar. Toque no botão para tentar de novo.'; })
+          .then(function () { busy = false; moreBtn.classList.remove('loading'); moreBtn.textContent = 'Carregar mais matérias'; });
+      }
+      moreBtn.addEventListener('click', function (e) { e.preventDefault(); autoLoads = 0; fetchPage(false); });
+      // Carrega sozinho ao chegar perto do fim da lista (até 3 vezes seguidas, para o rodapé continuar acessível).
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          if (entries[0].isIntersecting && listCtl.next && !busy && autoLoads < 3 && !moreBox.hidden) { autoLoads++; fetchPage(false); }
+        }, { rootMargin: '600px 0px' }).observe(moreBox);
+      }
+      var tabs = document.querySelector('[data-tabs]');
+      if (tabs) {
+        tabs.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-tab]');
+          if (!b || b.getAttribute('aria-selected') === 'true') return;
+          var ed = b.getAttribute('data-tab');
+          tabs.querySelectorAll('[data-tab]').forEach(function (t) { t.setAttribute('aria-selected', String(t === b)); });
+          b.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+          listCtl.ed = ed === 'todas' ? '' : ed;
+          autoLoads = 0;
+          list.classList.add('switching');
+          fetchPage(true).then(function () { list.classList.remove('switching'); });
+        });
+      }
     }
 
     // 8. Copiar o link da matéria.

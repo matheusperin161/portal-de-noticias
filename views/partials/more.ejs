@@ -1,0 +1,6 @@
+<% if (nextCursor) { var mq = typeof q !== 'undefined' && q ? q : ''; var med = typeof moreEd !== 'undefined' && moreEd ? moreEd : ''; %>
+<div class="load-more" data-load-more>
+  <a class="btn outline" href="?<%= mq ? 'q=' + encodeURIComponent(mq) + '&' : '' %>antes=<%= encodeURIComponent(nextCursor) %>" data-more-btn data-next="<%= nextCursor %>" data-ed="<%= med %>" data-q="<%= mq %>">Carregar mais matérias</a>
+  <p class="load-status muted" data-more-status aria-live="polite"></p>
+</div>
+<% } %>

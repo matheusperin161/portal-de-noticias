@@ -43,8 +43,8 @@
   <section class="wrap section" id="materias">
     <div class="list-head" data-reveal>
       <div class="tabs" role="tablist" aria-label="Filtrar por editoria" data-tabs>
-        <button type="button" role="tab" aria-selected="true" data-tab="todas">Todas<span class="count"><%= latest.length %></span></button>
-        <% EDITORIAS.forEach(function (e) { var n = latest.filter(function (p) { return p.editoria === e.slug; }).length; %>
+        <button type="button" role="tab" aria-selected="true" data-tab="todas">Todas<span class="count"><%= total %></span></button>
+        <% EDITORIAS.forEach(function (e) { var n = count[e.slug] || 0; %>
           <button type="button" role="tab" aria-selected="false" data-tab="<%= e.slug %>"><%= e.name %><span class="count"><%= n %></span></button>
         <% }) %>
       </div>
@@ -54,8 +54,9 @@
       </form>
     </div>
     <% if (latest.length) { %>
-      <div class="grid" data-tab-grid><% latest.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
-      <p class="tab-empty muted" data-tab-empty hidden>Ainda não há matérias recentes nesta editoria. <a href="#" data-tab-link>Ver todas as matérias dela</a>.</p>
+      <div class="grid" data-tab-grid data-list><% latest.forEach(function (p) { %><%- include('partials/card', { p: p }) %><% }) %></div>
+      <p class="tab-empty muted" data-tab-empty hidden>Ainda não há matérias nesta editoria.</p>
+      <%- include('partials/more') %>
     <% } else if (!lead) { %>
       <div class="empty" data-reveal>
         <p>Ainda não há matérias publicadas.</p>

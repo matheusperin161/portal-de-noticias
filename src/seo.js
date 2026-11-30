@@ -27,6 +27,8 @@ router.get('/robots.txt', (req, res) => {
     'Allow: /',
     'Disallow: /admin',
     'Disallow: /busca',
+    'Disallow: /mais',
+    'Disallow: /*?antes=',
     '',
     'Sitemap: ' + base + '/sitemap.xml',
     ''

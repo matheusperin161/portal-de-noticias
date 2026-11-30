@@ -198,6 +198,10 @@ a.pill-badge:hover { filter: brightness(.97); }
 .tabs button[aria-selected="true"] .count { background: var(--green); border-color: var(--green); color: #fff; }
 .list-head .search-pill { flex: 1 1 240px; max-width: 320px; margin-left: auto; margin-bottom: 8px; }
 .tab-empty { padding: 32px 0; }
+.load-more { display: grid; justify-items: center; gap: 10px; margin-top: 56px; }
+.load-more[hidden] { display: none; }
+.load-more .btn.loading { opacity: .7; pointer-events: none; }
+.load-status { font-size: 14px; min-height: 1.4em; }
 .tab-empty a { color: var(--green); }
 
 /* grade de matérias */
