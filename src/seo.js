@@ -105,7 +105,7 @@ function seoLocals(req, res, next) {
     '@type': 'NewsMediaOrganization',
     '@id': base + '/#organizacao',
     name: 'Mosaico+',
-    alternateName: 'Mosaico Plus',
+    alternateName: ['Mosaico Plus', 'Mosaico Mais'],
     url: base + '/',
     logo: { '@type': 'ImageObject', url: base + '/static/img/icon-512.png', width: 512, height: 512 },
     description: 'Portal de jornalismo especializado em meio ambiente, rural, esporte, política, moda e cultura.',

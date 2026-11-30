@@ -18,8 +18,8 @@ router.get('/', async (req, res, next) => {
     const { rows: counts } = await pool.query('SELECT editoria, COUNT(*)::int AS n FROM posts WHERE published = true GROUP BY editoria');
     const count = Object.fromEntries(counts.map(c => [c.editoria, c.n]));
     res.render('home', {
-      title: 'Mosaico+ · Portal de jornalismo especializado',
-      description: 'Notícias e reportagens aprofundadas de meio ambiente, rural, esporte, política, moda e cultura no Oeste catarinense. Jornalismo especializado e de interesse público.',
+      title: 'Mosaico+ (Mosaico Plus) · Portal de jornalismo especializado',
+      description: 'Mosaico Plus: notícias e reportagens aprofundadas de meio ambiente, rural, esporte, política, moda e cultura no Oeste catarinense. Jornalismo especializado e de interesse público.',
       lead, latest, count
     });
   } catch (e) { next(e); }
@@ -105,6 +105,6 @@ router.get('/busca', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get('/sobre', (req, res) => res.render('sobre', { title: 'Sobre nós · Mosaico+', description: 'Conheça o Mosaico+, portal de jornalismo especializado criado por estudantes de Jornalismo da Unochapecó, em Chapecó (SC).' }));
+router.get('/sobre', (req, res) => res.render('sobre', { title: 'Sobre nós · Mosaico+', description: 'Conheça o Mosaico+ (Mosaico Plus), portal de jornalismo especializado criado por estudantes de Jornalismo da Unochapecó, em Chapecó (SC).' }));
 
 module.exports = router;

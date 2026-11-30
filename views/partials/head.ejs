@@ -30,7 +30,7 @@
 <meta property="article:modified_time" content="<%= articleMeta.modified %>">
 <meta property="article:section" content="<%= articleMeta.section %>">
 <% } %><% if (googleVerification) { %><meta name="google-site-verification" content="<%= googleVerification %>">
-<% } %><script type="application/ld+json"><%- ld({ '@context': 'https://schema.org', '@graph': [orgLd, { '@type': 'WebSite', '@id': siteUrl + '/#site', url: siteUrl + '/', name: 'Mosaico+', inLanguage: 'pt-BR', publisher: { '@id': siteUrl + '/#organizacao' }, potentialAction: { '@type': 'SearchAction', target: siteUrl + '/busca?q={termo}', 'query-input': 'required name=termo' } }].concat(typeof jsonld !== 'undefined' && jsonld ? jsonld : []) }) %></script>
+<% } %><script type="application/ld+json"><%- ld({ '@context': 'https://schema.org', '@graph': [orgLd, { '@type': 'WebSite', '@id': siteUrl + '/#site', url: siteUrl + '/', name: 'Mosaico+', alternateName: ['Mosaico Plus', 'Mosaico Mais', 'Portal Mosaico+'], inLanguage: 'pt-BR', publisher: { '@id': siteUrl + '/#organizacao' }, potentialAction: { '@type': 'SearchAction', target: siteUrl + '/busca?q={termo}', 'query-input': 'required name=termo' } }].concat(typeof jsonld !== 'undefined' && jsonld ? jsonld : []) }) %></script>
 <% } %>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/static/img/favicon-96.png" sizes="96x96" type="image/png">
