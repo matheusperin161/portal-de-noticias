@@ -151,7 +151,7 @@
         <div class="panel">
           <h2>Publicação</h2>
           <label class="toggle"><input type="checkbox" name="published" <%= post.published ? 'checked' : '' %>><span class="track" aria-hidden="true"></span><span class="toggle-text"><strong>Publicada</strong><small>Desligada, fica como rascunho e só o painel vê.</small></span></label>
-          <label class="toggle"><input type="checkbox" name="featured" <%= post.featured ? 'checked' : '' %>><span class="track" aria-hidden="true"></span><span class="toggle-text"><strong>Reportagem de capa</strong><small>Fica em destaque no topo da capa. Só uma por vez.</small></span></label>
+          <p class="hint">A reportagem de destaque da capa muda sozinha a cada 5 horas entre as matérias publicadas (as com foto de capa têm preferência).</p>
         </div>
 
         <div class="panel">

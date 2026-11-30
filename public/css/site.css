@@ -172,8 +172,13 @@ a.pill-badge:hover { filter: brightness(.97); }
 /* autor com avatar de iniciais */
 .byline { display: inline-flex; align-items: center; gap: 10px; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; }
-.byline-name { font-size: 14px; font-weight: 500; color: var(--ink); }
-.byline.big .avatar { width: 48px; height: 48px; font-size: 16px; }
+.byline-name { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.35; }
+.byline-text { display: grid; gap: 2px; min-width: 0; }
+.byline-read { font-size: 12.5px; color: var(--faint); }
+.flower-avatar { background: var(--paper); border: 1px solid var(--line); padding: 5px; }
+.flower-avatar img { width: 100%; height: 100%; object-fit: contain; }
+.feature .flower-avatar { background: rgba(255, 255, 255, .92); border-color: transparent; }
+.byline.big .avatar { width: 48px; height: 48px; font-size: 16px; padding: 7px; }
 .byline.big > span:last-child { display: grid; line-height: 1.35; }
 .byline-label { font-size: 13px; color: var(--soft); }
 .byline.big .byline-name { font-size: 16px; }
@@ -206,12 +211,15 @@ a.pill-badge:hover { filter: brightness(.97); }
 .card:hover .card-media img { transform: scale(1.05); }
 .card-ico { width: 56px; height: 56px; color: var(--cream); transition: transform .5s var(--ease); }
 .card:hover .card-ico { transform: scale(1.12) rotate(-6deg); }
-.card-body { display: flex; flex-direction: column; gap: 10px; flex: 1; padding: 0 4px; }
+.card-body { display: flex; flex-direction: column; gap: 12px; flex: 1; padding: 0 4px; }
+.card-body p { margin-bottom: 6px; }
 .kicker { font-size: 13px; font-weight: 600; letter-spacing: .01em; }
 .card-body h3 { font-size: 21px; line-height: 1.25; transition: color .2s; }
 .card:hover h3 { color: var(--wine); }
 .card-body p { color: var(--soft); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 10px; }
+.card-foot { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); }
+.card-foot .byline { align-items: center; gap: 12px; }
+.card-foot .avatar { width: 38px; height: 38px; }
 .read { font-size: 13px; color: var(--faint); white-space: nowrap; }
 
 /* faixa de editorias que corre sem parar */

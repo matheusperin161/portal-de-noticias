@@ -10,11 +10,16 @@ const LIST = `SELECT p.id, p.slug, p.title, p.summary, p.editoria, p.format, p.c
               GREATEST(1, ROUND(COALESCE(array_length(regexp_split_to_array(trim(p.body), '\\s+'), 1), 0) / 200.0))::int AS minutes
               FROM posts p LEFT JOIN users u ON u.id = p.author_id WHERE p.published = true`;
 
+const ROTATE_MS = 5 * 60 * 60 * 1000;
+
 router.get('/', async (req, res, next) => {
   try {
-    const { rows: featured } = await pool.query(`${LIST} AND p.featured = true ORDER BY p.published_at DESC LIMIT 1`);
-    const lead = featured[0] || (await pool.query(`${LIST} ORDER BY p.published_at DESC LIMIT 1`)).rows[0] || null;
-    const { rows: latest } = await pool.query(`${LIST} AND p.id <> $1 ORDER BY p.published_at DESC LIMIT 12`, [lead ? lead.id : 0]);
+    // Reportagem de capa: as matérias publicadas (de preferência as com foto) se revezam a cada 5 horas.
+    let { rows: pool5 } = await pool.query(`${LIST} AND p.cover IS NOT NULL ORDER BY p.published_at DESC LIMIT 12`);
+    if (!pool5.length) pool5 = (await pool.query(`${LIST} ORDER BY p.published_at DESC LIMIT 12`)).rows;
+    const lead = pool5.length ? pool5[Math.floor(Date.now() / ROTATE_MS) % pool5.length] : null;
+    // A matéria da capa também aparece na lista de baixo.
+    const { rows: latest } = await pool.query(`${LIST} ORDER BY p.published_at DESC LIMIT 12`);
     const { rows: counts } = await pool.query('SELECT editoria, COUNT(*)::int AS n FROM posts WHERE published = true GROUP BY editoria');
     const count = Object.fromEntries(counts.map(c => [c.editoria, c.n]));
     res.render('home', {

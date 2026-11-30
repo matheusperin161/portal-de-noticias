@@ -30,7 +30,7 @@
               <span class="muted"><%= e.name %> · <%= fmtDate(p.published_at) %><% if (p.media_count) { %> · <%= p.media_count %> <%= p.media_count === 1 ? 'arquivo' : 'arquivos' %><% } %></span>
             </span>
             <span class="badges">
-              <% if (p.featured) { %><span class="badge wine">Capa</span><% } %>
+
               <span class="badge <%= p.published ? 'green' : '' %>"><%= p.published ? 'Publicada' : 'Rascunho' %></span>
             </span>
           </a>

@@ -12,8 +12,7 @@
     <h3><%= p.title %></h3>
     <% if (p.summary) { %><p><%= p.summary %></p><% } %>
     <div class="card-foot">
-      <%- include('byline', { name: p.author, tone: e.tone }) %>
-      <span class="read"><%= p.minutes || 1 %> min de leitura</span>
+      <%- include('byline', { name: p.author, tone: e.tone, minutes: p.minutes || 1 }) %>
     </div>
   </div>
 </a>

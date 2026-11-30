@@ -145,7 +145,7 @@ module.exports = function adminRouter(UPLOAD_DIR) {
       video_url: cleanUrl(body.video_url),
       author_name: String(body.author_name || '').trim().slice(0, 120),
       credits: String(body.credits || '').slice(0, 2000),
-      featured: body.featured === 'on',
+      featured: false, // a capa agora se reveza sozinha a cada 5 horas
       published: body.published === 'on'
     };
   }
@@ -205,7 +205,6 @@ module.exports = function adminRouter(UPLOAD_DIR) {
       let postId = id;
       let oldCover = null;
 
-      if (data.featured) await client.query('UPDATE posts SET featured = false WHERE featured = true AND id <> $1', [id || 0]);
 
       if (id) {
         const { rows } = await client.query('SELECT cover FROM posts WHERE id = $1', [id]);
