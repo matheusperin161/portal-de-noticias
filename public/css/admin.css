@@ -335,3 +335,6 @@ kbd { font: 12px 'Poppins', Arial, sans-serif; background: var(--bg); border: 1p
 .serp-site small { color: #4d5156; font-size: 12px; }
 .serp-title { color: #1a0dab; font-size: 18px; line-height: 1.3; }
 .serp-desc { color: #4d5156; font-size: 13.5px; line-height: 1.5; }
+
+/* no painel a rolagem é imediata (a rolagem suave fazia a tela correr enquanto se escreve) */
+html:has(.admin-main) { scroll-behavior: auto; }

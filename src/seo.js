@@ -63,6 +63,11 @@ router.get('/sitemap.xml', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Ícone do site na raiz: é onde o Google e os navegadores procuram primeiro.
+router.get('/favicon.ico', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=604800').sendFile(require('path').join(__dirname, '..', 'public', 'img', 'favicon.ico'));
+});
+
 router.get('/manifest.webmanifest', (req, res) => {
   res.type('application/manifest+json').send(JSON.stringify({
     name: 'Mosaico+ · Portal de jornalismo especializado',

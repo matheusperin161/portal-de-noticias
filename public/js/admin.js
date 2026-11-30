@@ -85,7 +85,17 @@
     });
 
     // Textos que crescem sozinhos conforme a pessoa escreve.
-    function grow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+    // Ao recalcular a altura, a caixa encolheria por um instante e a página "pularia".
+    // Segura a altura do bloco em volta durante a medida, assim nada se mexe na tela.
+    function grow(el) {
+      var holder = el.parentNode;
+      var y = window.scrollY;
+      holder.style.minHeight = holder.offsetHeight + 'px';
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+      holder.style.minHeight = '';
+      if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
+    }
     $$('[data-autogrow]').forEach(function (el) {
       grow(el);
       el.addEventListener('input', function () { grow(el); });
